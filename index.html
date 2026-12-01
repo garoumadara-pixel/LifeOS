@@ -1,0 +1,2779 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<title>LifeOS — Prototipo Gamificado</title>
+<style>
+  /* ============================================================
+     LifeOS — Estilos (mobile-first, responsive, dark/light)
+     + Capa de gamificación (anime de superación personal)
+     ============================================================ */
+  :root {
+    --bg: #0b0f1a;
+    --bg-elev: #141a2a;
+    --bg-elev-2: #1c2335;
+    --border: #25304a;
+    --text: #e8ecf4;
+    --text-dim: #9aa3b8;
+    --text-mute: #6b7390;
+    --accent: #6366f1;
+    --accent-2: #818cf8;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 4px 16px rgba(0,0,0,.35);
+    --nav-h: 64px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Colores de energía (identidad original) */
+    --energy: #a855f7;       /* aura base */
+    --energy-2: #06b6d4;     /* aura avanzada */
+    --energy-3: #f59e0b;     /* transformación */
+    --energy-4: #ef4444;     /* forma legendaria */
+    --energy-glow: 0 0 20px rgba(168,85,247,.5);
+  }
+  [data-theme="light"] {
+    --bg: #f6f7fb;
+    --bg-elev: #ffffff;
+    --bg-elev-2: #f1f3f9;
+    --border: #e2e6f0;
+    --text: #1a1f2e;
+    --text-dim: #5a6378;
+    --text-mute: #8a92a8;
+    --shadow: 0 2px 10px rgba(20,30,60,.06);
+    --energy-glow: 0 0 16px rgba(168,85,247,.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: clamp(14px, 2.6vw, 16px);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+    transition: background .2s, color .2s;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+  input, textarea, select { font: inherit; color: inherit; }
+  a { color: var(--accent-2); text-decoration: none; }
+
+  /* ---------- Top header ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem; }
+  .topbar .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .topbar .actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-dim); background: var(--bg-elev);
+    border: 1px solid var(--border);
+    transition: background .15s, color .15s, transform .1s;
+  }
+  .icon-btn:hover { background: var(--bg-elev-2); color: var(--text); }
+  .icon-btn:active { transform: scale(.94); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ---------- Mini XP bar en topbar ---------- */
+  .topbar-xp {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    font-size: .68rem; color: var(--text-dim); line-height: 1.1; cursor: pointer;
+  }
+  .topbar-xp .lvl { font-weight: 700; color: var(--accent-2); }
+  .topbar-xp .bar { width: 70px; height: 4px; background: var(--bg-elev-2); border-radius: 99px; overflow: hidden; }
+  .topbar-xp .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--energy)); border-radius: 99px; transition: width .5s; }
+
+  /* ---------- Page container ---------- */
+  .page { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .page.hidden { display: none; }
+  .page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { color: var(--text-dim); font-size: .92rem; margin-bottom: 18px; }
+  .section { margin-bottom: 22px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .section-head h2 { font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-mute); }
+  .section-head .count { font-size: .82rem; color: var(--accent-2); font-weight: 600; }
+
+  /* ---------- Greeting card ---------- */
+  .greeting {
+    background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+    color: #fff; border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .greeting .date { font-size: .82rem; opacity: .9; }
+  .greeting .hello { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+  .greeting .sub { font-size: .9rem; opacity: .92; margin-top: 4px; }
+
+  /* ---------- Gamification: progress hero ---------- */
+  .progress-hero {
+    background: linear-gradient(135deg, var(--bg-elev) 0%, color-mix(in srgb, var(--energy) 18%, var(--bg-elev)) 100%);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .progress-hero::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--energy) 25%, transparent), transparent 60%);
+    pointer-events: none;
+  }
+  .progress-hero .ph-row { display: flex; align-items: center; gap: 14px; position: relative; }
+  .ph-char { width: 56px; height: 56px; flex: 0 0 56px; }
+  .ph-info { flex: 1; min-width: 0; }
+  .ph-info .rank-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ph-info .lvl { font-size: 1.5rem; font-weight: 800; color: var(--energy); line-height: 1; }
+  .ph-info .rank { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
+  .ph-info .title-tag { font-size: .72rem; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--energy) 22%, transparent); color: var(--energy); font-weight: 600; }
+  .ph-xp { margin-top: 8px; }
+  .ph-xp .nums { display: flex; justify-content: space-between; font-size: .74rem; color: var(--text-dim); margin-bottom: 4px; }
+  .ph-xp .nums .cur { color: var(--text); font-weight: 700; }
+  .progress { height: 8px; background: var(--bg-elev-2); border-radius: 99px; overflow: hidden; }
+  .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--energy)); border-radius: 99px; transition: width .5s; }
+  .ph-stats { display: flex; gap: 14px; margin-top: 10px; font-size: .74rem; color: var(--text-dim); }
+  .ph-stats b { color: var(--text); }
+
+  /* ---------- Focus goal ---------- */
+  .focus-card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+  }
+  .focus-card .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-mute); }
+  .focus-card .title { font-weight: 700; font-size: 1.05rem; margin: 4px 0 8px; }
+  .focus-card .meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: .78rem; color: var(--text-dim); }
+
+  /* ---------- Habit chips ---------- */
+  .habit-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+  .habit-chip {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 6px; text-align: center;
+    transition: transform .1s, border-color .15s, background .15s;
+    user-select: none;
+  }
+  .habit-chip:active { transform: scale(.95); }
+  .habit-chip .emoji { font-size: 1.5rem; line-height: 1; }
+  .habit-chip .name { font-size: .74rem; margin-top: 4px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .habit-chip .val { font-size: .78rem; font-weight: 700; margin-top: 2px; }
+  .habit-chip.done { background: color-mix(in srgb, var(--success) 18%, var(--bg-elev)); border-color: var(--success); }
+  .habit-chip.done .val { color: var(--success); }
+  .habit-chip.min { background: color-mix(in srgb, var(--warn) 12%, var(--bg-elev)); border-color: var(--warn); }
+  .habit-chip.min .val { color: var(--warn); }
+  .habit-chip .bar { height: 4px; background: var(--bg-elev-2); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .habit-chip .bar > span { display: block; height: 100%; border-radius: 99px; }
+  .habit-chip .streak-mini { font-size: .64rem; color: #f97316; font-weight: 700; margin-top: 3px; }
+
+  /* ---------- Task list ---------- */
+  .task {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 8px;
+    transition: opacity .15s;
+  }
+  .task .check {
+    flex: 0 0 22px; width: 22px; height: 22px; border-radius: 7px;
+    border: 2px solid var(--border); display: inline-flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s;
+  }
+  .task.done .check { background: var(--success); border-color: var(--success); }
+  .task.done .check svg { display: block; }
+  .task .check svg { width: 14px; height: 14px; color: #fff; display: none; }
+  .task.done .check svg { display: block; }
+  .task .body { flex: 1; min-width: 0; }
+  .task .title { font-weight: 500; }
+  .task.done .title { text-decoration: line-through; color: var(--text-mute); }
+  .task .meta { font-size: .76rem; color: var(--text-mute); margin-top: 2px; }
+  .task .prio { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+  .prio-1 { background: var(--danger); }
+  .prio-2 { background: #f97316; }
+  .prio-3 { background: var(--warn); }
+  .prio-4 { background: #84cc16; }
+  .prio-5 { background: var(--text-mute); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 16px; border-radius: var(--radius-sm); font-weight: 600;
+    background: var(--accent); color: #fff; transition: filter .15s, transform .1s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: var(--bg-elev-2); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: var(--danger); }
+  .btn.full { width: 100%; }
+  .btn-row { display: flex; gap: 8px; }
+
+  /* ---------- Bottom nav ---------- */
+  .bottomnav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    height: calc(var(--nav-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-around;
+    max-width: 720px; margin: 0 auto;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--text-mute); font-size: .62rem; font-weight: 600;
+    padding: 6px 6px; border-radius: 10px; transition: color .15s;
+    min-width: 44px;
+  }
+  .nav-item.active { color: var(--accent-2); }
+  .nav-item svg { width: 20px; height: 20px; }
+  .nav-fab {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 50%, transparent);
+    transform: translateY(-14px);
+    transition: transform .1s;
+  }
+  .nav-fab:active { transform: translateY(-14px) scale(.92); }
+  .nav-fab svg { width: 26px; height: 26px; }
+  /* indicador de "más menú" en móvil */
+  .nav-more {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--text-mute); font-size: .62rem; font-weight: 600; min-width: 44px;
+  }
+  .nav-more svg { width: 20px; height: 20px; }
+
+  /* ---------- Drawer de navegación extra (móvil) ---------- */
+  .nav-drawer {
+    position: fixed; inset: 0; z-index: 65;
+    background: rgba(0,0,0,.5); backdrop-filter: blur(2px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .nav-drawer.open { display: flex; }
+  .nav-drawer .sheet {
+    background: var(--bg-elev); width: 100%; max-width: 560px;
+    border-radius: 20px 20px 0 0; padding: 20px 18px calc(20px + var(--safe-bottom));
+    box-shadow: 0 -8px 30px rgba(0,0,0,.3); animation: slideUp .22s ease-out;
+    max-height: 80vh; overflow-y: auto;
+  }
+  .nav-drawer .grid-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .nav-drawer .grid-nav button {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 6px; border-radius: var(--radius-sm);
+    background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text-dim);
+    font-size: .74rem; font-weight: 600;
+  }
+  .nav-drawer .grid-nav button.active { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-2); border-color: var(--accent); }
+  .nav-drawer .grid-nav svg { width: 22px; height: 22px; }
+
+  /* ---------- Modal / sheet ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(2px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: var(--bg-elev); width: 100%; max-width: 560px;
+    border-radius: 20px 20px 0 0; padding: 20px 18px calc(20px + var(--safe-bottom));
+    box-shadow: 0 -8px 30px rgba(0,0,0,.3);
+    animation: slideUp .22s ease-out;
+    max-height: 88vh; overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet h3 { font-size: 1.15rem; margin-bottom: 14px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: .8rem; color: var(--text-dim); margin-bottom: 5px; font-weight: 600; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 11px 12px; border-radius: var(--radius-sm);
+    background: var(--bg-elev-2); border: 1px solid var(--border);
+    transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button {
+    flex: 1; min-width: 70px; padding: 9px; border-radius: var(--radius-sm);
+    background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text-dim);
+    font-size: .84rem; font-weight: 600; transition: all .15s;
+  }
+  .seg button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button {
+    padding: 7px 12px; border-radius: 99px; background: var(--bg-elev-2);
+    border: 1px solid var(--border); color: var(--text-dim); font-size: .8rem; font-weight: 600;
+  }
+  .chips button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  /* Toggle switch */
+  .toggle { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+  .toggle .lbl { font-size: .88rem; }
+  .toggle .lbl small { display: block; color: var(--text-mute); font-size: .74rem; font-weight: 400; }
+  .switch { position: relative; width: 44px; height: 26px; flex: 0 0 44px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; inset: 0; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 99px; transition: .2s; }
+  .switch .slider::before { content: ""; position: absolute; left: 3px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--text-mute); transition: .2s; }
+  .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .slider::before { left: 22px; background: #fff; }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    text-align: center; padding: 40px 20px; color: var(--text-mute);
+    background: var(--bg-elev); border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty .emoji { font-size: 2.4rem; margin-bottom: 8px; }
+  .empty p { font-size: .9rem; margin-bottom: 14px; }
+
+  /* ---------- List cards ---------- */
+  .list-card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .list-card .accent-bar { width: 4px; align-self: stretch; border-radius: 99px; }
+  .list-card .info { flex: 1; min-width: 0; }
+  .list-card .info .t { font-weight: 600; }
+  .list-card .info .s { font-size: .8rem; color: var(--text-mute); margin-top: 2px; }
+  .list-card .info .tags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: .7rem; padding: 2px 8px; border-radius: 99px; background: var(--bg-elev-2); color: var(--text-dim); }
+  .badge { font-size: .72rem; padding: 3px 9px; border-radius: 99px; font-weight: 600; }
+  .badge.active { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success); }
+  .badge.paused { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
+  .badge.done    { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-2); }
+
+  /* ---------- Streak ---------- */
+  .streak { display: inline-flex; align-items: center; gap: 3px; color: #f97316; font-weight: 700; font-size: .78rem; }
+
+  /* ---------- Desktop sidebar ---------- */
+  .sidebar { display: none; }
+  @media (min-width: 900px) {
+    body { padding-bottom: 0; padding-left: 240px; }
+    .bottomnav { display: none; }
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 240px;
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      padding: 18px 12px; display: flex; flex-direction: column; gap: 4px;
+      z-index: 40; overflow-y: auto;
+    }
+    .sidebar .brand { padding: 8px 10px 18px; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .sidebar .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .sidebar a {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: var(--radius-sm); color: var(--text-dim); font-weight: 600; font-size: .86rem;
+      transition: background .15s, color .15s; cursor: pointer;
+    }
+    .sidebar a:hover { background: var(--bg-elev-2); color: var(--text); }
+    .sidebar a.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-2); }
+    .sidebar a svg { width: 18px; height: 18px; flex: 0 0 18px; }
+    .sidebar .spacer { flex: 1; }
+    .topbar { padding-left: 0; }
+    .page { max-width: 880px; padding-top: 24px; }
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--bg-elev-2); color: var(--text); padding: 10px 18px;
+    border-radius: 99px; border: 1px solid var(--border); box-shadow: var(--shadow);
+    font-size: .85rem; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; z-index: 70; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Setup banner ---------- */
+  .setup-banner {
+    background: color-mix(in srgb, var(--warn) 14%, var(--bg-elev));
+    border: 1px solid var(--warn); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 16px; font-size: .85rem;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .setup-banner .ic { font-size: 1.2rem; }
+  .setup-banner a { font-weight: 700; }
+
+  .hint { font-size: .78rem; color: var(--text-mute); margin-top: 18px; text-align: center; }
+
+  /* ============================================================
+     GAMIFICATION — Animaciones, character, rewards
+     ============================================================ */
+
+  /* --- XP popup flotante (+10 XP) --- */
+  .xp-popup {
+    position: fixed; z-index: 75; pointer-events: none;
+    font-weight: 800; font-size: 1.1rem; color: var(--energy);
+    text-shadow: 0 0 12px var(--energy);
+    animation: xpFloat 1.1s ease-out forwards;
+  }
+  @keyframes xpFloat {
+    0% { opacity: 0; transform: translateY(0) scale(.7); }
+    20% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-70px) scale(1); }
+  }
+
+  /* --- Toast de animación media (racha) --- */
+  .streak-toast {
+    position: fixed; top: 20%; left: 50%; transform: translateX(-50%) scale(.8);
+    z-index: 76; pointer-events: none; opacity: 0;
+    background: linear-gradient(135deg, #f97316, #ef4444); color: #fff;
+    padding: 14px 22px; border-radius: var(--radius); box-shadow: 0 8px 30px rgba(249,115,22,.5);
+    font-weight: 800; text-align: center; transition: opacity .25s, transform .25s;
+    max-width: 90vw;
+  }
+  .streak-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  .streak-toast .big { font-size: 1.6rem; }
+
+  /* --- Overlay de recompensa grande (level up / objetivo) --- */
+  .reward-overlay {
+    position: fixed; inset: 0; z-index: 80; display: none;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .reward-overlay.open { display: flex; animation: fadeIn .2s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .reward-card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px 24px; max-width: 380px; width: 100%;
+    text-align: center; position: relative; overflow: hidden;
+    animation: rewardPop .4s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes rewardPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .reward-card::before {
+    content: ""; position: absolute; inset: -50%;
+    background: conic-gradient(from 0deg, var(--energy), var(--energy-2), var(--energy-3), var(--energy-4), var(--energy));
+    animation: spin 6s linear infinite; opacity: .25; z-index: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .reward-card > * { position: relative; z-index: 1; }
+  .reward-card .icon { font-size: 3rem; line-height: 1; margin-bottom: 8px; }
+  .reward-card .title { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px;
+    background: linear-gradient(90deg, var(--energy), var(--energy-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .reward-card .subtitle { color: var(--text-dim); font-size: .9rem; margin-bottom: 14px; }
+  .reward-card .detail { background: var(--bg-elev-2); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 14px; font-size: .85rem; }
+  .reward-card .skip { position: absolute; top: 10px; right: 14px; font-size: 1.2rem; color: var(--text-mute); z-index: 2; }
+
+  /* --- Cinemática de transformación --- */
+  .transform-overlay {
+    position: fixed; inset: 0; z-index: 90; display: none;
+    background: #000; align-items: center; justify-content: center; padding: 20px;
+    flex-direction: column; text-align: center;
+  }
+  .transform-overlay.open { display: flex; }
+  .transform-overlay .stage { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
+  .transform-overlay .aura {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, var(--energy) 0%, transparent 70%);
+    animation: auraPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes auraPulse { 0%,100% { transform: scale(.8); opacity: .6; } 50% { transform: scale(1.2); opacity: 1; } }
+  .transform-overlay .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  .transform-overlay.flash .flash { animation: flashAnim .6s ease-out; }
+  @keyframes flashAnim { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+  .transform-overlay .char-big { width: 160px; height: 160px; position: relative; z-index: 1; animation: charRise .8s ease-out; }
+  @keyframes charRise { from { transform: scale(.4) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+  .transform-overlay .caption { color: #fff; margin-top: 24px; }
+  .transform-overlay .caption .label { font-size: .8rem; letter-spacing: .2em; color: var(--energy-2); font-weight: 700; }
+  .transform-overlay .caption .name { font-size: 1.8rem; font-weight: 800; margin: 6px 0;
+    background: linear-gradient(90deg, var(--energy), var(--energy-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .transform-overlay .caption .sub { color: var(--text-dim); font-size: .9rem; }
+  .transform-overlay .skip { position: absolute; top: 16px; right: 20px; color: var(--text-mute); font-size: .9rem; }
+
+  /* --- Página Progreso: character + stats --- */
+  .char-display {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--energy) 16%, var(--bg-elev)), var(--bg-elev));
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+    text-align: center; position: relative; overflow: hidden; margin-bottom: 18px;
+  }
+  .char-display::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--energy) 30%, transparent), transparent 60%);
+    pointer-events: none;
+  }
+  .char-display .char-big { width: 140px; height: 140px; margin: 0 auto 10px; position: relative; z-index: 1; }
+  .char-display .form-name { font-size: 1.3rem; font-weight: 800; position: relative; z-index: 1;
+    background: linear-gradient(90deg, var(--energy), var(--energy-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .char-display .form-desc { font-size: .82rem; color: var(--text-dim); position: relative; z-index: 1; margin-top: 4px; }
+  .char-display .forms-dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; position: relative; z-index: 1; }
+  .char-display .forms-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bg-elev-2); border: 1px solid var(--border); }
+  .char-display .forms-dots .dot.unlocked { background: var(--energy); box-shadow: var(--energy-glow); }
+  .char-display .forms-dots .dot.current { background: var(--energy-3); transform: scale(1.4); }
+
+  /* --- Grid de estadísticas --- */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+  @media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+  .stat-box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat-box .v { font-size: 1.5rem; font-weight: 800; color: var(--accent-2); }
+  .stat-box .l { font-size: .72rem; color: var(--text-mute); text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+
+  /* --- Logros --- */
+  .achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .ach-card {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px; text-align: center; position: relative;
+    transition: transform .1s, border-color .15s;
+  }
+  .ach-card.unlocked { border-color: var(--energy); background: color-mix(in srgb, var(--energy) 10%, var(--bg-elev)); }
+  .ach-card.locked .ach-icon { filter: grayscale(1); opacity: .35; }
+  .ach-card .ach-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 6px; }
+  .ach-card .ach-name { font-size: .82rem; font-weight: 700; }
+  .ach-card .ach-desc { font-size: .7rem; color: var(--text-mute); margin-top: 2px; line-height: 1.3; }
+  .ach-card .ach-xp { font-size: .68rem; color: var(--energy); font-weight: 700; margin-top: 4px; }
+  .ach-card .ach-date { font-size: .62rem; color: var(--text-mute); margin-top: 3px; }
+  .ach-card.secret.unlocked .ach-icon::after { content: " 🤫"; }
+
+  /* --- Calendario de actividad (racha) --- */
+  .streak-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+  .streak-cal-day { aspect-ratio: 1; border-radius: 4px; background: var(--bg-elev-2); }
+  .streak-cal-day.min { background: color-mix(in srgb, var(--warn) 50%, var(--bg-elev-2)); }
+  .streak-cal-day.full { background: var(--success); }
+  .streak-cal-day.today { outline: 2px solid var(--accent-2); }
+
+  /* --- Selector de título --- */
+  .title-selector { display: flex; gap: 6px; flex-wrap: wrap; }
+  .title-selector button {
+    padding: 6px 12px; border-radius: 99px; background: var(--bg-elev-2);
+    border: 1px solid var(--border); color: var(--text-dim); font-size: .78rem;
+  }
+  .title-selector button.active { background: var(--energy); color: #fff; border-color: var(--energy); }
+  .title-selector button:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* --- Page placeholder (módulos aún no implementados) --- */
+  .module-placeholder {
+    text-align: center; padding: 60px 20px; color: var(--text-mute);
+    background: var(--bg-elev); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+  .module-placeholder .emoji { font-size: 3rem; margin-bottom: 12px; }
+  .module-placeholder h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 6px; }
+  .module-placeholder p { font-size: .85rem; max-width: 320px; margin: 0 auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<!-- ===================== Sidebar (desktop) ===================== -->
+<nav class="sidebar" id="sidebar">
+  <div class="brand"><span class="dot"></span> LifeOS</div>
+  <a data-nav="today" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12 12 3l9 9"/><path d="M5 10v10h14V10"/></svg>
+    <span data-i18n="nav.today">Hoy</span>
+  </a>
+  <a data-nav="goals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+    <span data-i18n="nav.goals">Objetivos</span>
+  </a>
+  <a data-nav="tasks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span data-i18n="nav.tasks">Tareas</span>
+  </a>
+  <a data-nav="habits">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    <span data-i18n="nav.habits">Hábitos</span>
+  </a>
+  <a data-nav="learning">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span data-i18n="nav.learning">Aprendizaje</span>
+  </a>
+  <a data-nav="journal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    <span data-i18n="nav.journal">Diario</span>
+  </a>
+  <a data-nav="projects">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    <span data-i18n="nav.projects">Proyectos</span>
+  </a>
+  <div class="spacer"></div>
+  <a data-nav="progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 15 8l7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+    <span data-i18n="nav.progress">Progreso</span>
+  </a>
+  <a data-nav="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span data-i18n="nav.settings">Ajustes</span>
+  </a>
+</nav>
+
+<!-- ===================== Top bar ===================== -->
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> LifeOS</div>
+  <div class="actions">
+    <div class="topbar-xp" id="topbar-xp" title="Ver progreso">
+      <div class="lvl" id="tb-lvl">Lv.1</div>
+      <div class="bar"><span id="tb-bar" style="width:0%"></span></div>
+    </div>
+    <button class="icon-btn" id="btn-lang" title="Idioma / Language">ES</button>
+    <button class="icon-btn" id="btn-theme" title="Tema / Theme">
+      <svg id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main-pages">  <!-- ---------- TODAY ---------- -->
+  <section class="page" id="page-today">
+    <div class="setup-banner" id="setup-banner" style="display:none">
+      <span class="ic">⚙️</span>
+      <div>
+        <strong data-i18n="setup.title">Modo demo (localStorage)</strong><br>
+        <span data-i18n="setup.body">Los datos se guardan solo en este navegador. Conecta Supabase para sincronizar.</span>
+        <br><a href="#" id="setup-link" data-i18n="setup.link">Ver instrucciones →</a>
+      </div>
+    </div>
+
+    <!-- Hero de progreso (gamificación) -->
+    <div class="progress-hero" id="progress-hero" data-gamified>
+      <div class="ph-row">
+        <div class="ph-char" id="ph-char"></div>
+        <div class="ph-info">
+          <div class="rank-title">
+            <span class="lvl" id="ph-lvl">LEVEL 1</span>
+            <span class="rank" id="ph-rank">Novato</span>
+            <span class="title-tag" id="ph-title" style="display:none"></span>
+          </div>
+          <div class="ph-xp">
+            <div class="nums"><span class="cur" id="ph-cur">0</span><span id="ph-need">/ 100 XP</span></div>
+            <div class="progress"><span id="ph-bar" style="width:0%"></span></div>
+          </div>
+          <div class="ph-stats">
+            <span><b id="ph-streak">0</b> 🔥</span>
+            <span><b id="ph-ach">0</b> 🏆</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="greeting">
+      <div class="date" id="today-date"></div>
+      <div class="hello" id="today-hello"></div>
+      <div class="sub" id="today-sub"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2 data-i18n="today.focus">Objetivo en foco</h2></div>
+      <div class="focus-card" id="focus-card">
+        <div class="label" data-i18n="today.noFocus">Sin objetivo activo</div>
+        <div class="title" id="focus-title">—</div>
+        <div class="progress"><span id="focus-bar" style="width:0%"></span></div>
+        <div class="meta"><span id="focus-pct">0%</span><span id="focus-next"></span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2 data-i18n="today.habits">Hábitos de hoy</h2>
+        <span class="count" id="habits-count">0/0</span>
+      </div>
+      <div class="habit-row" id="habit-row"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2 data-i18n="today.tasks">Tareas de hoy</h2>
+        <span class="count" id="tasks-count">0</span>
+      </div>
+      <div id="task-list"></div>
+    </div>
+
+    <div class="hint" data-i18n="today.hint">Toca un hábito para registrar · Toca el círculo para completar una tarea</div>
+  </section>
+
+  <!-- ---------- GOALS ---------- -->
+  <section class="page hidden" id="page-goals">
+    <div class="page-title" data-i18n="goals.title">Objetivos</div>
+    <div class="page-sub" data-i18n="goals.sub">Convierte cada meta en acciones diarias</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-goal" data-i18n="goals.add">+ Nuevo objetivo</button>
+    </div>
+    <div id="goal-list"></div>
+  </section>
+
+  <!-- ---------- TASKS ---------- -->
+  <section class="page hidden" id="page-tasks">
+    <div class="page-title" data-i18n="tasks.title">Tareas</div>
+    <div class="page-sub" data-i18n="tasks.sub">Todas tus tareas, ordenadas por prioridad</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-task" data-i18n="tasks.add">+ Nueva tarea</button>
+    </div>
+    <div id="all-task-list"></div>
+  </section>
+
+  <!-- ---------- HABITS ---------- -->
+  <section class="page hidden" id="page-habits">
+    <div class="page-title" data-i18n="habits.title">Hábitos</div>
+    <div class="page-sub" data-i18n="habits.sub">Pequeñas acciones repetidas construyen grandes cambios</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-habit" data-i18n="habits.add">+ Nuevo hábito</button>
+    </div>
+    <div id="habit-list"></div>
+  </section>
+
+  <!-- ---------- LEARNING ---------- -->
+  <section class="page hidden" id="page-learning">
+    <div class="page-title" data-i18n="learning.title">Aprendizaje</div>
+    <div class="page-sub" data-i18n="learning.sub">Registra cada sesión de estudio</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-learning" data-i18n="learning.add">+ Sesión de estudio</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="v" id="learn-total">0</div><div class="l" data-i18n="learning.totalSessions">Sesiones</div></div>
+      <div class="stat-box"><div class="v" id="learn-min">0</div><div class="l" data-i18n="learning.totalMinutes">Minutos</div></div>
+      <div class="stat-box"><div class="v" id="learn-streak">0</div><div class="l" data-i18n="learning.dayStreak">Días seguidos</div></div>
+    </div>
+    <div id="learning-list"></div>
+  </section>
+
+  <!-- ---------- JOURNAL ---------- -->
+  <section class="page hidden" id="page-journal">
+    <div class="page-title" data-i18n="journal.title">Diario</div>
+    <div class="page-sub" data-i18n="journal.sub">Reflexiona sobre tu día</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-journal" data-i18n="journal.add">+ Nueva entrada</button>
+    </div>
+    <div id="journal-list"></div>
+  </section>
+
+  <!-- ---------- PROJECTS ---------- -->
+  <section class="page hidden" id="page-projects">
+    <div class="page-title" data-i18n="projects.title">Proyectos</div>
+    <div class="page-sub" data-i18n="projects.sub">Emprendimientos más grandes que un objetivo</div>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn" id="btn-add-project" data-i18n="projects.add">+ Nuevo proyecto</button>
+    </div>
+    <div id="project-list"></div>
+  </section>
+
+  <!-- ---------- PROGRESS (gamificación) ---------- -->
+  <section class="page hidden" id="page-progress">
+    <div class="page-title" data-i18n="progress.title">Mi progreso</div>
+    <div class="page-sub" data-i18n="progress.sub">Tu evolución, visualizada</div>
+
+    <div class="char-display" data-gamified>
+      <div class="char-big" id="char-big"></div>
+      <div class="form-name" id="char-form-name">Forma Inicial</div>
+      <div class="form-desc" id="char-form-desc">El inicio de tu camino</div>
+      <div class="forms-dots" id="char-forms-dots"></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="v" id="st-lvl">1</div><div class="l" data-i18n="progress.level">Nivel</div></div>
+      <div class="stat-box"><div class="v" id="st-xp">0</div><div class="l" data-i18n="progress.totalXp">XP total</div></div>
+      <div class="stat-box"><div class="v" id="st-rank">Novato</div><div class="l" data-i18n="progress.rank">Rango</div></div>
+      <div class="stat-box"><div class="v" id="st-goals">0</div><div class="l" data-i18n="progress.goalsDone">Objetivos</div></div>
+      <div class="stat-box"><div class="v" id="st-tasks">0</div><div class="l" data-i18n="progress.tasksDone">Tareas</div></div>
+      <div class="stat-box"><div class="v" id="st-streak">0</div><div class="l" data-i18n="progress.bestStreak">Mejor racha</div></div>
+      <div class="stat-box"><div class="v" id="st-learn">0</div><div class="l" data-i18n="progress.learnMin">Min. estudio</div></div>
+      <div class="stat-box"><div class="v" id="st-projects">0</div><div class="l" data-i18n="progress.projectsDone">Proyectos</div></div>
+      <div class="stat-box"><div class="v" id="st-ach">0</div><div class="l" data-i18n="progress.achievements">Logros</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2 data-i18n="progress.titles">Títulos</h2></div>
+      <div class="title-selector" id="title-selector"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2 data-i18n="progress.achievements">Logros</h2>
+        <span class="count" id="ach-count">0/0</span>
+      </div>
+      <div class="achievement-grid" id="achievement-grid"></div>
+    </div>
+  </section>
+
+  <!-- ---------- SETTINGS ---------- -->
+  <section class="page hidden" id="page-settings">
+    <div class="page-title" data-i18n="settings.title">Ajustes</div>
+    <div class="page-sub" data-i18n="settings.sub">Configura tu experiencia</div>
+
+    <div class="section">
+      <div class="section-head"><h2 data-i18n="settings.profile">Perfil</h2></div>
+      <div class="field"><label data-i18n="settings.name">Nombre</label><input id="set-name" type="text" placeholder="Tu nombre"></div>
+      <div class="field"><label data-i18n="settings.timezone">Zona horaria</label><input id="set-tz" type="text" value="Europe/Madrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2 data-i18n="settings.prefs">Preferencias</h2></div>
+      <div class="field"><label data-i18n="settings.language">Idioma</label>
+        <div class="seg" id="set-locale">
+          <button data-v="es" class="active">Español</button>
+          <button data-v="en">English</button>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="settings.themeLabel">Tema</label>
+        <div class="seg" id="set-theme">
+          <button data-v="light">☀️ <span data-i18n="theme.light">Claro</span></button>
+          <button data-v="dark">🌙 <span data-i18n="theme.dark">Oscuro</span></button>
+          <button data-v="system">💻 <span data-i18n="theme.system">Sistema</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" data-gamified>
+      <div class="section-head"><h2 data-i18n="settings.game">Gamificación</h2></div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.gameEnabled">Gamificación</span><br><small data-i18n="settings.gameEnabledHint">Activa XP, niveles, logros y animaciones</small></div>
+        <label class="switch"><input type="checkbox" id="set-game-enabled"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.animations">Animaciones</span><br><small data-i18n="settings.animationsHint">Efectos visuales al completar acciones</small></div>
+        <label class="switch"><input type="checkbox" id="set-anim-enabled"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.reducedMotion">Animaciones reducidas</span><br><small data-i18n="settings.reducedMotionHint">Animaciones más cortas y menos vistosas</small></div>
+        <label class="switch"><input type="checkbox" id="set-reduced-motion"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.sounds">Sonidos</span><br><small data-i18n="settings.soundsHint">Efectos de sonido (sintetizados, sin archivos)</small></div>
+        <label class="switch"><input type="checkbox" id="set-sound-enabled"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.showXp">Mostrar XP</span><br><small data-i18n="settings.showXpHint">Barra de XP en la pantalla de inicio</small></div>
+        <label class="switch"><input type="checkbox" id="set-show-xp"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <div class="lbl"><span data-i18n="settings.showStats">Mostrar estadísticas</span><br><small data-i18n="settings.showStatsHint">Resumen numérico en el progreso</small></div>
+        <label class="switch"><input type="checkbox" id="set-show-stats"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2 data-i18n="settings.supabase">Supabase</h2></div>
+      <div class="setup-banner" style="margin-bottom:10px">
+        <span class="ic">🔗</span>
+        <div>
+          <span data-i18n="settings.supabaseHint">Pega tu URL y clave anónima para sincronizar. Sin configurar, la app usa localStorage.</span>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="settings.supabaseUrl">URL</label><input id="set-sb-url" type="text" placeholder="https://xxxx.supabase.co"></div>
+      <div class="field"><label data-i18n="settings.supabaseKey">Clave anónima</label><input id="set-sb-key" type="password" placeholder="eyJhbGci..."></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-save-settings" data-i18n="settings.save">Guardar</button>
+        <button class="btn ghost" id="btn-reset" data-i18n="settings.reset">Borrar datos demo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== Bottom nav (móvil) ===================== -->
+<nav class="bottomnav">
+  <button class="nav-item active" data-nav="today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12 12 3l9 9"/><path d="M5 10v10h14V10"/></svg>
+    <span data-i18n="nav.today">Hoy</span>
+  </button>
+  <button class="nav-item" data-nav="goals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>
+    <span data-i18n="nav.goals">Metas</span>
+  </button>
+  <button class="nav-fab" id="btn-quick-add" title="Añadir">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="nav-item" data-nav="progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 15 8l7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+    <span data-i18n="nav.progress">Progreso</span>
+  </button>
+  <button class="nav-more" id="btn-nav-more" title="Más">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+    <span data-i18n="nav.more">Más</span>
+  </button>
+</nav>
+
+<!-- ===================== Drawer de navegación extra (móvil) ===================== -->
+<div class="nav-drawer" id="nav-drawer">
+  <div class="sheet">
+    <h3 data-i18n="nav.moreTitle">Más secciones</h3>
+    <div class="grid-nav" id="drawer-grid"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn ghost full" data-close-drawer data-i18n="common.close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Quick Add ===================== -->
+<div class="overlay" id="overlay-quickadd">
+  <div class="sheet">
+    <h3 data-i18n="quickadd.title">Añadir rápido</h3>
+    <div class="field">
+      <label data-i18n="quickadd.type">Tipo</label>
+      <div class="seg" id="qa-type">
+        <button data-v="task" class="active" data-i18n="quickadd.task">Tarea</button>
+        <button data-v="habit" data-i18n="quickadd.habit">Hábito</button>
+        <button data-v="goal" data-i18n="quickadd.goal">Objetivo</button>
+      </div>
+    </div>
+    <div class="field">
+      <label data-i18n="quickadd.what">¿Qué?</label>
+      <input id="qa-input" type="text" placeholder="Ej. Llamar al dentista" autocomplete="off">
+    </div>
+    <div class="field" id="qa-today-wrap">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="qa-today" checked>
+        <span data-i18n="quickadd.scheduleToday">Programar para hoy</span>
+      </label>
+    </div>
+    <div class="field" id="qa-prio-wrap">
+      <label data-i18n="quickadd.priority">Prioridad</label>
+      <div class="chips" id="qa-prio">
+        <button data-v="1">🔥 1</button>
+        <button data-v="2">2</button>
+        <button data-v="3" class="active">3</button>
+        <button data-v="4">4</button>
+        <button data-v="5">5</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="quickadd.cancel">Cancelar</button>
+      <button class="btn full" id="qa-save" data-i18n="quickadd.save">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Goal form ===================== -->
+<div class="overlay" id="overlay-goal">
+  <div class="sheet">
+    <h3 id="goal-form-title" data-i18n="goalform.titleNew">Nuevo objetivo</h3>
+    <div class="field"><label data-i18n="goalform.title">Título</label><input id="g-title" type="text"></div>
+    <div class="field"><label data-i18n="goalform.desc">Descripción</label><textarea id="g-desc"></textarea></div>
+    <div class="field"><label data-i18n="goalform.type">Tipo</label>
+      <div class="seg" id="g-type">
+        <button data-v="outcome" class="active" data-i18n="goalform.outcome">Resultado</button>
+        <button data-v="process" data-i18n="goalform.process">Proceso</button>
+        <button data-v="habit_goal" data-i18n="goalform.habitgoal">Hábito</button>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="goalform.priority">Prioridad</label>
+      <div class="chips" id="g-prio">
+        <button data-v="1">🔥 1</button><button data-v="2">2</button>
+        <button data-v="3" class="active">3</button><button data-v="4">4</button><button data-v="5">5</button>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="goalform.date">Fecha objetivo (opcional)</label><input id="g-date" type="date"></div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="goalform.cancel">Cancelar</button>
+      <button class="btn full" id="g-save" data-i18n="goalform.save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Habit form ===================== -->
+<div class="overlay" id="overlay-habit">
+  <div class="sheet">
+    <h3 id="habit-form-title" data-i18n="habitform.titleNew">Nuevo hábito</h3>
+    <div class="field"><label data-i18n="habitform.name">Nombre</label><input id="h-name" type="text" placeholder="Ej. Meditación"></div>
+    <div class="field"><label data-i18n="habitform.emoji">Emoji</label><input id="h-emoji" type="text" maxlength="4" value="✅"></div>
+    <div class="field"><label data-i18n="habitform.frequency">Frecuencia</label>
+      <div class="seg" id="h-freq">
+        <button data-v="daily" class="active" data-i18n="habitform.daily">Diario</button>
+        <button data-v="weekly" data-i18n="habitform.weekly">Semanal</button>
+        <button data-v="custom" data-i18n="habitform.custom">Días sueltos</button>
+      </div>
+    </div>
+    <div class="field" id="h-days-wrap" style="display:none">
+      <label data-i18n="habitform.days">Días</label>
+      <div class="chips" id="h-days">
+        <button data-v="1">L</button><button data-v="2">M</button><button data-v="3">X</button>
+        <button data-v="4">J</button><button data-v="5">V</button><button data-v="6">S</button><button data-v="7">D</button>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="habitform.target">Objetivo diario</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="h-target" type="number" min="1" value="1" style="flex:1">
+        <input id="h-unit" type="text" placeholder="veces / min / pág" style="flex:1">
+      </div>
+    </div>
+    <div class="field"><label data-i18n="habitform.minimum">Mínimo para cumplir el día</label>
+      <input id="h-min" type="number" min="0" value="1">
+    </div>
+    <div class="field"><label data-i18n="habitform.color">Color</label>
+      <div class="chips" id="h-color">
+        <button data-v="#6366f1" style="background:#6366f1" class="active"></button>
+        <button data-v="#22c55e" style="background:#22c55e"></button>
+        <button data-v="#f59e0b" style="background:#f59e0b"></button>
+        <button data-v="#ef4444" style="background:#ef4444"></button>
+        <button data-v="#ec4899" style="background:#ec4899"></button>
+        <button data-v="#06b6d4" style="background:#06b6d4"></button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="habitform.cancel">Cancelar</button>
+      <button class="btn full" id="h-save" data-i18n="habitform.save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Task form ===================== -->
+<div class="overlay" id="overlay-task">
+  <div class="sheet">
+    <h3 id="task-form-title" data-i18n="taskform.titleNew">Nueva tarea</h3>
+    <div class="field"><label data-i18n="taskform.title">Título</label><input id="t-title" type="text"></div>
+    <div class="field"><label data-i18n="taskform.notes">Notas (opcional)</label><textarea id="t-notes"></textarea></div>
+    <div class="field"><label data-i18n="taskform.priority">Prioridad</label>
+      <div class="chips" id="t-prio">
+        <button data-v="1">🔥 1</button><button data-v="2">2</button>
+        <button data-v="3" class="active">3</button><button data-v="4">4</button><button data-v="5">5</button>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="taskform.schedule">Programar para</label><input id="t-date" type="date"></div>
+    <div class="field"><label data-i18n="taskform.goal">Vincular a objetivo (opcional)</label>
+      <select id="t-goal"><option value="">—</option></select>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="taskform.cancel">Cancelar</button>
+      <button class="btn full" id="t-save" data-i18n="taskform.save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Learning form ===================== -->
+<div class="overlay" id="overlay-learning">
+  <div class="sheet">
+    <h3 data-i18n="learning.formTitle">Sesión de estudio</h3>
+    <div class="field"><label data-i18n="learning.subject">Materia / tema</label><input id="l-subject" type="text" placeholder="Ej. Inglés, Piano, React..."></div>
+    <div class="field"><label data-i18n="learning.minutes">Minutos</label><input id="l-minutes" type="number" min="1" value="30"></div>
+    <div class="field"><label data-i18n="learning.notes">Notas (opcional)</label><textarea id="l-notes"></textarea></div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="learning.cancel">Cancelar</button>
+      <button class="btn full" id="l-save" data-i18n="learning.save">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Journal form ===================== -->
+<div class="overlay" id="overlay-journal">
+  <div class="sheet">
+    <h3 data-i18n="journal.formTitle">Nueva entrada</h3>
+    <div class="field"><label data-i18n="journal.mood">Estado de ánimo</label>
+      <div class="chips" id="j-mood">
+        <button data-v="😴">😴</button><button data-v="😕">😕</button><button data-v="😐">😐</button>
+        <button data-v="🙂" class="active">🙂</button><button data-v="😊">😊</button><button data-v="🤩">🤩</button>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="journal.text">¿Cómo ha ido el día?</label><textarea id="j-text" style="min-height:120px"></textarea></div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="journal.cancel">Cancelar</button>
+      <button class="btn full" id="j-save" data-i18n="journal.save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Project form ===================== -->
+<div class="overlay" id="overlay-project">
+  <div class="sheet">
+    <h3 data-i18n="projects.formTitle">Nuevo proyecto</h3>
+    <div class="field"><label data-i18n="projects.name">Nombre</label><input id="p-name" type="text" placeholder="Ej. Lanzar blog personal"></div>
+    <div class="field"><label data-i18n="projects.desc">Descripción</label><textarea id="p-desc"></textarea></div>
+    <div class="field"><label data-i18n="projects.target">Fecha objetivo</label><input id="p-date" type="date"></div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close data-i18n="projects.cancel">Cancelar</button>
+      <button class="btn full" id="p-save" data-i18n="projects.save">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: Habit detail (calendario de racha) ===================== -->
+<div class="overlay" id="overlay-habit-detail">
+  <div class="sheet">
+    <h3 id="hd-title">Hábito</h3>
+    <div class="stats-grid" style="margin-bottom:14px">
+      <div class="stat-box"><div class="v" id="hd-streak">0</div><div class="l" data-i18n="habits.currentStreak">Racha actual</div></div>
+      <div class="stat-box"><div class="v" id="hd-best">0</div><div class="l" data-i18n="habits.bestStreak">Mejor racha</div></div>
+      <div class="stat-box"><div class="v" id="hd-total">0</div><div class="l" data-i18n="habits.totalDays">Días totales</div></div>
+    </div>
+    <div class="field">
+      <label data-i18n="habits.last28days">Últimos 28 días</label>
+      <div class="streak-calendar" id="hd-calendar"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost full" data-close data-i18n="common.close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<!-- Capas de animación de gamificación -->
+<div class="xp-popup" id="xp-popup"></div>
+<div class="streak-toast" id="streak-toast"></div>
+<div class="reward-overlay" id="reward-overlay"></div>
+<div class="transform-overlay" id="transform-overlay"></div>
+
+<script>
+/* ============================================================
+   LifeOS — Prototipo Gamificado (HTML estático autocontenido)
+   - Persistencia: localStorage (puntos de migración a Supabase marcados)
+   - i18n: es / en
+   - Tema: light / dark / system
+   - Zona horaria: Europe/Madrid (configurable)
+   - Capa de gamificación: XP, niveles, rangos, logros, rachas,
+     personaje original, transformaciones, animaciones, sonidos.
+   ============================================================ */
+
+const I18N = {
+  es: {
+    "nav.today":"Hoy","nav.goals":"Objetivos","nav.tasks":"Tareas","nav.habits":"Hábitos","nav.learning":"Aprendizaje",
+    "nav.journal":"Diario","nav.projects":"Proyectos","nav.progress":"Progreso","nav.settings":"Ajustes","nav.more":"Más","nav.moreTitle":"Más secciones",
+    "today.focus":"Objetivo en foco","today.noFocus":"Sin objetivo activo","today.habits":"Hábitos de hoy","today.tasks":"Tareas de hoy",
+    "today.hint":"Toca un hábito para registrar · Toca el círculo para completar una tarea",
+    "today.goodMorning":"Buenos días","today.goodAfternoon":"Buenas tardes","today.goodEvening":"Buenas noches",
+    "today.tasksDone":"tareas completadas","today.habitsDone":"hábitos completados","today.whatToday":"¿Qué quieres conseguir hoy?",
+    "goals.title":"Objetivos","goals.sub":"Convierte cada meta en acciones diarias","goals.add":"+ Nuevo objetivo",
+    "goals.empty":"Aún no tienes objetivos.","goals.emptyCta":"Crea tu primer objetivo","goals.complete":"Completar","goals.reopen":"Reabrir",
+    "tasks.title":"Tareas","tasks.sub":"Todas tus tareas, ordenadas por prioridad","tasks.add":"+ Nueva tarea",
+    "tasks.empty":"No hay tareas. Añade la primera.",
+    "habits.title":"Hábitos","habits.sub":"Pequeñas acciones repetidas construyen grandes cambios","habits.add":"+ Nuevo hábito",
+    "habits.empty":"Aún no tienes hábitos.","habits.streak":"racha","habits.today":"Hoy","habits.currentStreak":"Racha actual",
+    "habits.bestStreak":"Mejor racha","habits.totalDays":"Días totales","habits.last28days":"Últimos 28 días","habits.detail":"Ver detalle",
+    "learning.title":"Aprendizaje","learning.sub":"Registra cada sesión de estudio","learning.add":"+ Sesión de estudio",
+    "learning.totalSessions":"Sesiones","learning.totalMinutes":"Minutos","learning.dayStreak":"Días seguidos","learning.empty":"Aún no has registrado sesiones.",
+    "learning.formTitle":"Sesión de estudio","learning.subject":"Materia / tema","learning.minutes":"Minutos","learning.notes":"Notas (opcional)",
+    "learning.cancel":"Cancelar","learning.save":"Registrar","learning.min":"min",
+    "journal.title":"Diario","journal.sub":"Reflexiona sobre tu día","journal.add":"+ Nueva entrada","journal.empty":"Tu diario está vacío.",
+    "journal.formTitle":"Nueva entrada","journal.mood":"Estado de ánimo","journal.text":"¿Cómo ha ido el día?","journal.cancel":"Cancelar","journal.save":"Guardar",
+    "projects.title":"Proyectos","projects.sub":"Emprendimientos más grandes que un objetivo","projects.add":"+ Nuevo proyecto",
+    "projects.empty":"Aún no tienes proyectos.","projects.complete":"Completar","projects.reopen":"Reabrir",
+    "projects.formTitle":"Nuevo proyecto","projects.name":"Nombre","projects.desc":"Descripción","projects.target":"Fecha objetivo",
+    "projects.cancel":"Cancelar","projects.save":"Crear","projects.active":"Activo","projects.done":"Completado",
+    "progress.title":"Mi progreso","progress.sub":"Tu evolución, visualizada","progress.level":"Nivel","progress.totalXp":"XP total",
+    "progress.rank":"Rango","progress.goalsDone":"Objetivos","progress.tasksDone":"Tareas","progress.bestStreak":"Mejor racha",
+    "progress.learnMin":"Min. estudio","progress.projectsDone":"Proyectos","progress.achievements":"Logros","progress.titles":"Títulos",
+    "settings.title":"Ajustes","settings.sub":"Configura tu experiencia","settings.profile":"Perfil","settings.name":"Nombre",
+    "settings.timezone":"Zona horaria","settings.prefs":"Preferencias","settings.language":"Idioma","settings.themeLabel":"Tema",
+    "settings.game":"Gamificación","settings.gameEnabled":"Gamificación","settings.gameEnabledHint":"Activa XP, niveles, logros y animaciones",
+    "settings.animations":"Animaciones","settings.animationsHint":"Efectos visuales al completar acciones",
+    "settings.reducedMotion":"Animaciones reducidas","settings.reducedMotionHint":"Animaciones más cortas y menos vistosas",
+    "settings.sounds":"Sonidos","settings.soundsHint":"Efectos de sonido (sintetizados, sin archivos)",
+    "settings.showXp":"Mostrar XP","settings.showXpHint":"Barra de XP en la pantalla de inicio",
+    "settings.showStats":"Mostrar estadísticas","settings.showStatsHint":"Resumen numérico en el progreso",
+    "settings.supabase":"Supabase","settings.supabaseHint":"Pega tu URL y clave anónima para sincronizar. Sin configurar, la app usa localStorage.",
+    "settings.supabaseUrl":"URL","settings.supabaseKey":"Clave anónima","settings.save":"Guardar","settings.reset":"Borrar datos demo",
+    "theme.light":"Claro","theme.dark":"Oscuro","theme.system":"Sistema",
+    "setup.title":"Modo demo (localStorage)","setup.body":"Los datos se guardan solo en este navegador. Conecta Supabase para sincronizar.",
+    "setup.link":"Ver instrucciones →",
+    "quickadd.title":"Añadir rápido","quickadd.type":"Tipo","quickadd.task":"Tarea","quickadd.habit":"Hábito","quickadd.goal":"Objetivo",
+    "quickadd.what":"¿Qué?","quickadd.scheduleToday":"Programar para hoy","quickadd.priority":"Prioridad",
+    "quickadd.cancel":"Cancelar","quickadd.save":"Añadir",
+    "goalform.titleNew":"Nuevo objetivo","goalform.title":"Título","goalform.desc":"Descripción","goalform.type":"Tipo",
+    "goalform.outcome":"Resultado","goalform.process":"Proceso","goalform.habitgoal":"Hábito","goalform.priority":"Prioridad",
+    "goalform.date":"Fecha objetivo (opcional)","goalform.cancel":"Cancelar","goalform.save":"Guardar",
+    "habitform.titleNew":"Nuevo hábito","habitform.name":"Nombre","habitform.emoji":"Emoji","habitform.frequency":"Frecuencia",
+    "habitform.daily":"Diario","habitform.weekly":"Semanal","habitform.custom":"Días sueltos","habitform.days":"Días",
+    "habitform.target":"Objetivo diario","habitform.minimum":"Mínimo para cumplir el día","habitform.color":"Color",
+    "habitform.cancel":"Cancelar","habitform.save":"Guardar",
+    "taskform.titleNew":"Nueva tarea","taskform.title":"Título","taskform.notes":"Notas (opcional)","taskform.priority":"Prioridad",
+    "taskform.schedule":"Programar para","taskform.goal":"Vincular a objetivo (opcional)","taskform.cancel":"Cancelar","taskform.save":"Guardar",
+    "toast.saved":"Guardado","toast.added":"Añadido","toast.deleted":"Eliminado","toast.habitDone":"¡Hábito completado! 🔥",
+    "toast.taskDone":"¡Tarea completada! ✅","toast.reset":"Datos demo borrados","toast.settingsSaved":"Ajustes guardados",
+    "toast.fillTitle":"Escribe un título","toast.nameRequired":"Escribe un nombre","toast.fillSubject":"Escribe la materia","toast.fillJournal":"Escribe algo",
+    "toast.fillProject":"Escribe el nombre del proyecto",
+    "common.none":"Ninguno","common.close":"Cerrar",
+    // Gamificación
+    "game.levelUp":"¡SUBIDA DE NIVEL!","game.level":"NIVEL","game.achievement":"¡LOGRO DESBLOQUEADO!","game.transformation":"¡NUEVA FORMA DESBLOQUEADA!",
+    "game.goalCompleted":"¡OBJETIVO COMPLETADO!","game.projectCompleted":"¡PROYECTO COMPLETADO!","game.streak":"¡RACHA EN LLAMAS!",
+    "game.tapToContinue":"Toca para continuar","game.skip":"Saltar","game.xp":"XP","game.noTitle":"Sin título",
+    "game.formInitial":"Forma Inicial","game.formInitialDesc":"El inicio de tu camino","game.formAura":"Forma con Aura","game.formAuraDesc":"Tu determinación se vuelve visible",
+    "game.formIntensity":"Forma Intensa","game.formIntensityDesc":"La energía fluye sin freno","game.formAdvanced":"Forma Avanzada","game.formAdvancedDesc":"Has superado tus límites",
+    "game.formLegendary":"Forma Legendaria","game.formLegendaryDesc":"Un destino forjado a base de disciplina",
+    "game.titleNone":"Sin título","game.continue":"Continuar","game.nextFormAt":"Próxima forma en el nivel",
+    "ranks.Novato":"Novato","ranks.Aprendiz":"Aprendiz","ranks.Disciplina":"Disciplina","ranks.Guerrero":"Guerrero",
+    "ranks.Elite":"Élite","ranks.Maestro":"Maestro","ranks.Leyenda":"Leyenda"
+  },
+  en: {
+    "nav.today":"Today","nav.goals":"Goals","nav.tasks":"Tasks","nav.habits":"Habits","nav.learning":"Learning",
+    "nav.journal":"Journal","nav.projects":"Projects","nav.progress":"Progress","nav.settings":"Settings","nav.more":"More","nav.moreTitle":"More sections",
+    "today.focus":"Focus goal","today.noFocus":"No active goal","today.habits":"Today's habits","today.tasks":"Today's tasks",
+    "today.hint":"Tap a habit to log · Tap the circle to complete a task",
+    "today.goodMorning":"Good morning","today.goodAfternoon":"Good afternoon","today.goodEvening":"Good evening",
+    "today.tasksDone":"tasks done","today.habitsDone":"habits done","today.whatToday":"What do you want to achieve today?",
+    "goals.title":"Goals","goals.sub":"Turn every goal into daily actions","goals.add":"+ New goal",
+    "goals.empty":"No goals yet.","goals.emptyCta":"Create your first goal","goals.complete":"Complete","goals.reopen":"Reopen",
+    "tasks.title":"Tasks","tasks.sub":"All your tasks, sorted by priority","tasks.add":"+ New task",
+    "tasks.empty":"No tasks yet. Add the first one.",
+    "habits.title":"Habits","habits.sub":"Small repeated actions build big change","habits.add":"+ New habit",
+    "habits.empty":"No habits yet.","habits.streak":"streak","habits.today":"Today","habits.currentStreak":"Current streak",
+    "habits.bestStreak":"Best streak","habits.totalDays":"Total days","habits.last28days":"Last 28 days","habits.detail":"View detail",
+    "learning.title":"Learning","learning.sub":"Log every study session","learning.add":"+ Study session",
+    "learning.totalSessions":"Sessions","learning.totalMinutes":"Minutes","learning.dayStreak":"Day streak","learning.empty":"No sessions logged yet.",
+    "learning.formTitle":"Study session","learning.subject":"Subject / topic","learning.minutes":"Minutes","learning.notes":"Notes (optional)",
+    "learning.cancel":"Cancel","learning.save":"Log","learning.min":"min",
+    "journal.title":"Journal","journal.sub":"Reflect on your day","journal.add":"+ New entry","journal.empty":"Your journal is empty.",
+    "journal.formTitle":"New entry","journal.mood":"Mood","journal.text":"How was your day?","journal.cancel":"Cancel","journal.save":"Save",
+    "projects.title":"Projects","projects.sub":"Bigger than a single goal","projects.add":"+ New project",
+    "projects.empty":"No projects yet.","projects.complete":"Complete","projects.reopen":"Reopen",
+    "projects.formTitle":"New project","projects.name":"Name","projects.desc":"Description","projects.target":"Target date",
+    "projects.cancel":"Cancel","projects.save":"Create","projects.active":"Active","projects.done":"Completed",
+    "progress.title":"My progress","progress.sub":"Your evolution, visualized","progress.level":"Level","progress.totalXp":"Total XP",
+    "progress.rank":"Rank","progress.goalsDone":"Goals","progress.tasksDone":"Tasks","progress.bestStreak":"Best streak",
+    "progress.learnMin":"Study min","progress.projectsDone":"Projects","progress.achievements":"Achievements","progress.titles":"Titles",
+    "settings.title":"Settings","settings.sub":"Configure your experience","settings.profile":"Profile","settings.name":"Name",
+    "settings.timezone":"Timezone","settings.prefs":"Preferences","settings.language":"Language","settings.themeLabel":"Theme",
+    "settings.game":"Gamification","settings.gameEnabled":"Gamification","settings.gameEnabledHint":"Enable XP, levels, achievements and animations",
+    "settings.animations":"Animations","settings.animationsHint":"Visual effects on completing actions",
+    "settings.reducedMotion":"Reduced motion","settings.reducedMotionHint":"Shorter, less flashy animations",
+    "settings.sounds":"Sounds","settings.soundsHint":"Sound effects (synthesized, no files)",
+    "settings.showXp":"Show XP","settings.showXpHint":"XP bar on the home screen",
+    "settings.showStats":"Show stats","settings.showStatsHint":"Numeric summary on progress page",
+    "settings.supabase":"Supabase","settings.supabaseHint":"Paste your URL and anon key to sync. Without it, the app uses localStorage.",
+    "settings.supabaseUrl":"URL","settings.supabaseKey":"Anon key","settings.save":"Save","settings.reset":"Clear demo data",
+    "theme.light":"Light","theme.dark":"Dark","theme.system":"System",
+    "setup.title":"Demo mode (localStorage)","setup.body":"Data is stored only in this browser. Connect Supabase to sync.",
+    "setup.link":"View instructions →",
+    "quickadd.title":"Quick add","quickadd.type":"Type","quickadd.task":"Task","quickadd.habit":"Habit","quickadd.goal":"Goal",
+    "quickadd.what":"What?","quickadd.scheduleToday":"Schedule for today","quickadd.priority":"Priority",
+    "quickadd.cancel":"Cancel","quickadd.save":"Add",
+    "goalform.titleNew":"New goal","goalform.title":"Title","goalform.desc":"Description","goalform.type":"Type",
+    "goalform.outcome":"Outcome","goalform.process":"Process","goalform.habitgoal":"Habit","goalform.priority":"Priority",
+    "goalform.date":"Target date (optional)","goalform.cancel":"Cancel","goalform.save":"Save",
+    "habitform.titleNew":"New habit","habitform.name":"Name","habitform.emoji":"Emoji","habitform.frequency":"Frequency",
+    "habitform.daily":"Daily","habitform.weekly":"Weekly","habitform.custom":"Custom days","habitform.days":"Days",
+    "habitform.target":"Daily target","habitform.minimum":"Minimum to count the day","habitform.color":"Color",
+    "habitform.cancel":"Cancel","habitform.save":"Save",
+    "taskform.titleNew":"New task","taskform.title":"Title","taskform.notes":"Notes (optional)","taskform.priority":"Priority",
+    "taskform.schedule":"Schedule for","taskform.goal":"Link to goal (optional)","taskform.cancel":"Cancel","taskform.save":"Save",
+    "toast.saved":"Saved","toast.added":"Added","toast.deleted":"Deleted","toast.habitDone":"Habit done! 🔥",
+    "toast.taskDone":"Task done! ✅","toast.reset":"Demo data cleared","toast.settingsSaved":"Settings saved",
+    "toast.fillTitle":"Write a title","toast.nameRequired":"Write a name","toast.fillSubject":"Write the subject","toast.fillJournal":"Write something",
+    "toast.fillProject":"Write the project name",
+    "common.none":"None","common.close":"Close",
+    "game.levelUp":"LEVEL UP!","game.level":"LEVEL","game.achievement":"ACHIEVEMENT UNLOCKED!","game.transformation":"NEW FORM UNLOCKED!",
+    "game.goalCompleted":"GOAL COMPLETED!","game.projectCompleted":"PROJECT COMPLETED!","game.streak":"STREAK ON FIRE!",
+    "game.tapToContinue":"Tap to continue","game.skip":"Skip","game.xp":"XP","game.noTitle":"No title",
+    "game.formInitial":"Initial Form","game.formInitialDesc":"The start of your journey","game.formAura":"Aura Form","game.formAuraDesc":"Your resolve becomes visible",
+    "game.formIntensity":"Intense Form","game.formIntensityDesc":"Energy flows without restraint","game.formAdvanced":"Advanced Form","game.formAdvancedDesc":"You've surpassed your limits",
+    "game.formLegendary":"Legendary Form","game.formLegendaryDesc":"A destiny forged through discipline",
+    "game.titleNone":"No title","game.continue":"Continue","game.nextFormAt":"Next form at level",
+    "ranks.Novato":"Novice","ranks.Aprendiz":"Apprentice","ranks.Disciplina":"Discipline","ranks.Guerrero":"Warrior",
+    "ranks.Elite":"Elite","ranks.Maestro":"Master","ranks.Leyenda":"Legend"
+  }
+};
+
+/* ============================================================
+   CONFIGURACIÓN DE GAMIFICACIÓN (centralizada y modificable)
+   ============================================================ */
+const GAME_CONFIG = {
+  // XP por evento — fácil de ajustar.
+  // Mínimo diario: +5 XP (mantiene la racha). Objetivo completo: +15 XP extra.
+  // Así completar un hábito a tope da 5 + 15 = 20 XP; hacer solo el mínimo da 5 XP.
+  xp: {
+    TASK_COMPLETED: 10,
+    HABIT_MIN_REACHED: 5,
+    HABIT_TARGET_REACHED: 15,
+    LEARNING_COMPLETED: 20,
+    GOAL_COMPLETED: 100,
+    PROJECT_COMPLETED: 150,
+    ACHIEVEMENT_BONUS: 25,
+    STREAK_7: 30,
+    STREAK_30: 100,
+    STREAK_100: 300,
+  },
+  // Curva de niveles: XP ACUMULADA necesaria para ALCANZAR cada nivel.
+  // Nivel 1 = 0 XP (empiezas aquí). Nivel 2 = 100. Nivel 3 = 250. Nivel 4 = 450...
+  // Cada nivel N (N>=2) requiere sumar 100 + (N-2)*50 XP desde el anterior.
+  levelCurve: (() => {
+    const arr = [0, 0]; // arr[0]=0 (no usado), arr[1]=0 (nivel 1)
+    let cum = 0;
+    for (let n = 2; n <= 100; n++) { cum += 100 + (n - 2) * 50; arr.push(cum); }
+    return arr; // arr[n] = XP total para nivel n
+  })(),
+  // Rangos desbloqueados por nivel
+  ranks: [
+    { id: "Novato",     minLevel: 1,  key: "ranks.Novato" },
+    { id: "Aprendiz",   minLevel: 5,  key: "ranks.Aprendiz" },
+    { id: "Disciplina", minLevel: 12, key: "ranks.Disciplina" },
+    { id: "Guerrero",   minLevel: 20, key: "ranks.Guerrero" },
+    { id: "Elite",      minLevel: 30, key: "ranks.Elite" },
+    { id: "Maestro",    minLevel: 45, key: "ranks.Maestro" },
+    { id: "Leyenda",    minLevel: 60, key: "ranks.Leyenda" },
+  ],
+  // Formas del personaje (5 formas originales, desbloqueables por nivel)
+  forms: [
+    { id: 1, level: 1,  key: "game.formInitial",   descKey: "game.formInitialDesc",   aura: null,        color: "#6b7390" },
+    { id: 2, level: 8,  key: "game.formAura",      descKey: "game.formAuraDesc",      aura: "#a855f7",   color: "#a855f7" },
+    { id: 3, level: 18, key: "game.formIntensity", descKey: "game.formIntensityDesc", aura: "#06b6d4",   color: "#06b6d4" },
+    { id: 4, level: 32, key: "game.formAdvanced",  descKey: "game.formAdvancedDesc",  aura: "#f59e0b",   color: "#f59e0b" },
+    { id: 5, level: 50, key: "game.formLegendary", descKey: "game.formLegendaryDesc", aura: "#ef4444",   color: "#ef4444" },
+  ],
+  // Títulos desbloqueables por nivel
+  titles: [
+    { id: "none",        level: 1,  key: "game.titleNone" },
+    { id: "constante",   level: 5,  key: "title.constante",   label: { es: "El Constante", en: "The Constant" } },
+    { id: "aprendiz",    level: 10, key: "title.aprendiz",    label: { es: "El Aprendiz", en: "The Apprentice" } },
+    { id: "constructor", level: 15, key: "title.constructor", label: { es: "El Constructor", en: "The Builder" } },
+    { id: "disciplinado",level: 22, key: "title.disciplinado",label: { es: "El Disciplinado", en: "The Disciplined" } },
+    { id: "explorador",  level: 30, key: "title.explorador",  label: { es: "El Explorador", en: "The Explorer" } },
+    { id: "maestro",     level: 42, key: "title.maestro",     label: { es: "El Maestro", en: "The Master" } },
+    { id: "incansable",  level: 55, key: "title.incansable",  label: { es: "El Incansable", en: "The Tireless" } },
+  ],
+  // Logros — condition es una función(ctx) => boolean
+  // ctx = { state, stats, habitStreaks, event }
+  achievements: [
+    { id: "first_step",      icon: "🏆", xp: 25,  secret: false, key: { es: "Primer paso", en: "First step" }, desc: { es: "Completa tu primera tarea.", en: "Complete your first task." },
+      cond: (c) => c.stats.tasksDone >= 1 },
+    { id: "constancy_7",     icon: "🔥", xp: 50,  secret: false, key: { es: "Constancia", en: "Constancy" }, desc: { es: "Mantén un hábito durante 7 días.", en: "Keep a habit for 7 days." },
+      cond: (c) => Object.values(c.habitStreaks).some(s => s.current >= 7) },
+    { id: "discipline_30",   icon: "🔥", xp: 150, secret: false, key: { es: "Disciplina", en: "Discipline" }, desc: { es: "Mantén un hábito durante 30 días.", en: "Keep a habit for 30 days." },
+      cond: (c) => Object.values(c.habitStreaks).some(s => s.current >= 30) },
+    { id: "centurion_100",   icon: "💎", xp: 400, secret: false, key: { es: "Centurión", en: "Centurion" }, desc: { es: "Mantén un hábito durante 100 días.", en: "Keep a habit for 100 days." },
+      cond: (c) => Object.values(c.habitStreaks).some(s => s.current >= 100) },
+    { id: "apprentice_10",   icon: "📚", xp: 50,  secret: false, key: { es: "Aprendiz", en: "Apprentice" }, desc: { es: "Completa 10 sesiones de aprendizaje.", en: "Complete 10 learning sessions." },
+      cond: (c) => c.stats.learnSessions >= 10 },
+    { id: "master_100",      icon: "🧠", xp: 200, secret: false, key: { es: "Maestro", en: "Master" }, desc: { es: "Completa 100 sesiones de aprendizaje.", en: "Complete 100 learning sessions." },
+      cond: (c) => c.stats.learnSessions >= 100 },
+    { id: "first_goal",      icon: "🎯", xp: 50,  secret: false, key: { es: "Objetivo cumplido", en: "Goal achieved" }, desc: { es: "Completa tu primer objetivo.", en: "Complete your first goal." },
+      cond: (c) => c.stats.goalsDone >= 1 },
+    { id: "unstoppable_10",  icon: "🎯", xp: 200, secret: false, key: { es: "Imparable", en: "Unstoppable" }, desc: { es: "Completa 10 objetivos.", en: "Complete 10 goals." },
+      cond: (c) => c.stats.goalsDone >= 10 },
+    { id: "builder",         icon: "🚀", xp: 75,  secret: false, key: { es: "Constructor", en: "Builder" }, desc: { es: "Completa tu primer proyecto.", en: "Complete your first project." },
+      cond: (c) => c.stats.projectsDone >= 1 },
+    { id: "task_master_50",  icon: "✅", xp: 100, secret: false, key: { es: "Executor", en: "Executor" }, desc: { es: "Completa 50 tareas.", en: "Complete 50 tasks." },
+      cond: (c) => c.stats.tasksDone >= 50 },
+    { id: "level_10",        icon: "⚡", xp: 0,   secret: false, key: { es: "Despertar", en: "Awakening" }, desc: { es: "Alcanza el nivel 10.", en: "Reach level 10." },
+      cond: (c) => c.stats.level >= 10 },
+    { id: "level_25",        icon: "⚡", xp: 0,   secret: false, key: { es: "Ascenso", en: "Ascension" }, desc: { es: "Alcanza el nivel 25.", en: "Reach level 25." },
+      cond: (c) => c.stats.level >= 25 },
+    { id: "transformation_1",icon: "🌀", xp: 0,   secret: false, key: { es: "Primera transformación", en: "First transformation" }, desc: { es: "Desbloquea tu primera forma.", en: "Unlock your first form." },
+      cond: (c) => c.stats.formsUnlocked >= 2 },
+    { id: "perfect_day",     icon: "🌟", xp: 75,  secret: false, key: { es: "Día perfecto", en: "Perfect day" }, desc: { es: "Completa todos los hábitos de un día.", en: "Complete all habits in a day." },
+      cond: (c) => c.stats.perfectDays >= 1 },
+    // Logros OCULTOS (secretos) — no se muestra la condición hasta desbloquear
+    { id: "never_give_up",   icon: "💪", xp: 100, secret: true,  key: { es: "Nunca te rindas", en: "Never give up" }, desc: { es: "Completaste un hábito tras fallar varios días.", en: "Completed a habit after failing several days." },
+      cond: (c) => c.event && c.event.type === "HABIT_MIN_REACHED" && c.event.prevStreak === 0 && c.event.hadGap === true },
+    { id: "night_owl",       icon: "🦉", xp: 50,  secret: true,  key: { es: "Trasnochador", en: "Night owl" }, desc: { es: "Completa una tarea después de medianoche.", en: "Complete a task after midnight." },
+      cond: (c) => c.event && c.event.type === "TASK_COMPLETED" && c.event.hour >= 0 && c.event.hour < 5 },
+    { id: "early_bird",      icon: "🐦", xp: 50,  secret: true,  key: { es: "Madrugador", en: "Early bird" }, desc: { es: "Completa una tarea antes de las 7am.", en: "Complete a task before 7am." },
+      cond: (c) => c.event && c.event.type === "TASK_COMPLETED" && c.event.hour >= 5 && c.event.hour < 7 },
+    { id: "scholar",         icon: "🎓", xp: 60,  secret: true,  key: { es: "Erudito", en: "Scholar" }, desc: { es: "Estudia 60 minutos en un solo día.", en: "Study 60 minutes in a single day." },
+      cond: (c) => c.stats.todayLearnMinutes >= 60 },
+  ],
+};
+
+/* ---------- Estado ---------- */
+const STORE_KEY = "lifeos.v2";   // versión 2: con gamificación
+const defaultGame = {
+  xp: 0,
+  ledger: [],            // [{id, dedupeKey, type, xp, ts}] — anti-duplicación
+  unlockedAchievements: {}, // {achievementId: {ts}}
+  bestStreak: 0,
+  perfectDays: 0,        // días con todos los hábitos completos
+  selectedTitle: "none",
+  seenForms: [1],        // formas ya vistas (para no re-animar)
+};
+const defaultGameSettings = {
+  gameEnabled: true,
+  animations: true,
+  reducedMotion: false,
+  sounds: false,
+  showXp: true,
+  showStats: true,
+};
+const defaultState = {
+  profile: { name: "", timezone: "Europe/Madrid", locale: "es", theme: "system",
+             supabaseUrl: "", supabaseKey: "" },
+  goals: [],
+  tasks: [],
+  habits: [],
+  checkins: [],
+  learnings: [],         // {id, subject, minutes, notes, date, ts}
+  journal: [],           // {id, mood, text, date, ts}
+  projects: [],          // {id, name, desc, date, status, createdAt}
+  game: structuredClone(defaultGame),
+  gameSettings: structuredClone(defaultGameSettings),
+};
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) {
+      const seeded = seedDemo(structuredClone(defaultState));
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(seeded)); } catch (_) {}
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    const merged = Object.assign(structuredClone(defaultState), parsed);
+    // garantizar sub-objetos
+    merged.game = Object.assign(structuredClone(defaultGame), parsed.game || {});
+    merged.gameSettings = Object.assign(structuredClone(defaultGameSettings), parsed.gameSettings || {});
+    return merged;
+  } catch { return structuredClone(defaultState); }
+}
+function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+function seedDemo(s) {
+  s.goals = [
+    { id: uid(), title: "Aprender inglés B2", desc: "Alcanzar nivel B2 para junio", type: "outcome",
+      status: "active", priority: 2, date: "2026-06-30", createdAt: Date.now() },
+    { id: uid(), title: "Correr media maratón", desc: "Terminar 21km en octubre", type: "outcome",
+      status: "active", priority: 3, date: "2026-10-15", createdAt: Date.now() - 86400000 },
+  ];
+  s.habits = [
+    { id: uid(), name: "Meditar", emoji: "🧘", freq: "daily", days: [], target: 1, min: 1, unit: "veces", color: "#6366f1" },
+    { id: uid(), name: "Leer", emoji: "📚", freq: "daily", days: [], target: 20, min: 10, unit: "min", color: "#22c55e" },
+    { id: uid(), name: "Correr", emoji: "🏃", freq: "custom", days: [1,3,5], target: 1, min: 1, unit: "veces", color: "#f59e0b" },
+    { id: uid(), name: "Agua", emoji: "💧", freq: "daily", days: [], target: 8, min: 5, unit: "vasos", color: "#06b6d4" },
+  ];
+  // Nota: las tareas seedeadas como "done" NO dan XP retroactiva
+  // (el ledger empieza vacío; solo las acciones reales del usuario dan XP).
+  s.tasks = [
+    { id: uid(), title: "Revisar emails", notes: "", prio: 3, date: todayStr(), goalId: null, status: "todo", createdAt: Date.now() },
+    { id: uid(), title: "Estudiar 30min de inglés", notes: "", prio: 2, date: todayStr(), goalId: s.goals[0].id, status: "todo", createdAt: Date.now() },
+    { id: uid(), title: "Preparar presentación", notes: "", prio: 1, date: todayStr(), goalId: null, status: "todo", createdAt: Date.now() },
+    { id: uid(), title: "Comprar zapatillas de correr", notes: "", prio: 4, date: null, goalId: s.goals[1].id, status: "todo", createdAt: Date.now() },
+  ];
+  return s;
+}
+
+/* ---------- Utils ---------- */
+function uid() { return crypto.randomUUID ? crypto.randomUUID() : 'id-'+Math.random().toString(36).slice(2)+Date.now().toString(36); }
+function todayStr(tz) {
+  let zone = tz;
+  if (!zone) { try { zone = state.profile.timezone; } catch (_) { zone = "Europe/Madrid"; } zone = zone || "Europe/Madrid"; }
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+  return fmt.format(new Date());
+}
+function t(key) {
+  const dict = I18N[state.profile.locale] || I18N.es;
+  return dict[key] ?? key;
+}
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.documentElement.lang = state.profile.locale;
+  document.getElementById("btn-lang").textContent = state.profile.locale.toUpperCase();
+}
+
+/* ---------- Tema ---------- */
+function applyTheme() {
+  const theme = state.profile.theme;
+  let effective = theme;
+  if (theme === "system") effective = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = effective;
+  const icon = document.getElementById("icon-theme");
+  icon.innerHTML = effective === "dark"
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+}
+window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
+  if (state.profile.theme === "system") applyTheme();
+});
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* ============================================================
+   NIVELES Y RANGOS
+   ============================================================ */
+function levelFromXp(xp) {
+  // game.levelCurve[n] = XP total para nivel n. Encontramos el nivel más alto alcanzado.
+  const curve = GAME_CONFIG.levelCurve;
+  let lvl = 1;
+  for (let n = 1; n < curve.length; n++) {
+    if (xp >= curve[n]) lvl = n; else break;
+  }
+  return lvl;
+}
+function levelProgress(xp) {
+  const lvl = levelFromXp(xp);
+  const curve = GAME_CONFIG.levelCurve;
+  const curLevelXp = curve[lvl] || 0;
+  const nextLevelXp = curve[lvl + 1] || (curLevelXp + 1000);
+  const intoLevel = xp - curLevelXp;
+  const span = nextLevelXp - curLevelXp;
+  const pct = Math.min(100, Math.round((intoLevel / span) * 100));
+  return { level: lvl, intoLevel, span, pct, nextLevelXp, curLevelXp };
+}
+function rankFromLevel(level) {
+  let r = GAME_CONFIG.ranks[0];
+  for (const rk of GAME_CONFIG.ranks) if (level >= rk.minLevel) r = rk;
+  return r;
+}
+function currentForm(level) {
+  let f = GAME_CONFIG.forms[0];
+  for (const fm of GAME_CONFIG.forms) if (level >= fm.level) f = fm;
+  return f;
+}
+function nextForm(level) {
+  return GAME_CONFIG.forms.find(f => f.level > level) || null;
+}
+function titleLabel(titleId) {
+  const tt = GAME_CONFIG.titles.find(x => x.id === titleId);
+  if (!tt) return "";
+  if (tt.id === "none") return t("game.titleNone");
+  return tt.label ? tt.label[state.profile.locale] : t(tt.key);
+}
+function unlockedTitles(level) {
+  return GAME_CONFIG.titles.filter(tt => level >= tt.level);
+}
+
+/* ============================================================
+   REWARD ENGINE — núcleo central de gamificación
+   ============================================================ */
+
+// Estadísticas derivadas del estado (para evaluar logros)
+function computeStats(extra) {
+  const today = todayStr();
+  const tasksDone = state.tasks.filter(x => x.status === "done").length;
+  const goalsDone = state.goals.filter(x => x.status === "completed").length;
+  const projectsDone = state.projects.filter(x => x.status === "done").length;
+  const learnSessions = state.learnings.length;
+  const learnMinutesTotal = state.learnings.reduce((s, l) => s + (l.minutes || 0), 0);
+  const todayLearnMinutes = state.learnings.filter(l => l.date === today).reduce((s, l) => s + (l.minutes || 0), 0);
+  const habitStreaks = {};
+  let bestStreak = state.game.bestStreak || 0;
+  let anyPerfectToday = false;
+  const dueHabits = state.habits.filter(h => isHabitDueToday(h, today));
+  if (dueHabits.length > 0) {
+    anyPerfectToday = dueHabits.every(h => habitValue(h, today) >= h.target);
+  }
+  state.habits.forEach(h => {
+    const s = calcStreak(h);
+    habitStreaks[h.id] = { current: s.current, best: s.best };
+    if (s.best > bestStreak) bestStreak = s.best;
+  });
+  return {
+    tasksDone, goalsDone, projectsDone, learnSessions, learnMinutesTotal, todayLearnMinutes,
+    habitStreaks, bestStreak, perfectDays: state.game.perfectDays || 0,
+    level: levelFromXp(state.game.xp), formsUnlocked: GAME_CONFIG.forms.filter(f => levelFromXp(state.game.xp) >= f.level).length,
+    ...(extra || {})
+  };
+}
+
+/**
+ * Emite un evento de juego y procesa recompensas.
+ * @param {string} type - uno de TASK_COMPLETED, HABIT_MIN_REACHED, HABIT_TARGET_REACHED, GOAL_COMPLETED, PROJECT_COMPLETED, LEARNING_COMPLETED
+ * @param {object} payload - { entityId, date, ... } incluir dedupeKey si se quiere override
+ * @returns {object} rewards otorgadas { xp, levelUps, achievements, formUnlock }
+ */
+function emitGameEvent(type, payload = {}) {
+  // Si la gamificación está desactivada, no procesar nada
+  if (!state.gameSettings.gameEnabled) return { xp: 0, levelUps: [], achievements: [], formUnlock: null };
+
+  // --- 1. Clave anti-duplicación ---
+  // Para tareas/objetivos/proyectos: dedupe por entityId (solo se cobra XP una vez por entidad).
+  // Para hábitos: dedupe por entityId+date+type (min y target son eventos distintos el mismo día).
+  // Para aprendizaje: dedupe por entityId (cada sesión es única).
+  let dedupeKey;
+  if (payload.dedupeKey) dedupeKey = payload.dedupeKey;
+  else if (type === "HABIT_MIN_REACHED" || type === "HABIT_TARGET_REACHED") {
+    dedupeKey = `${type}:${payload.entityId}:${payload.date}`;
+  } else {
+    dedupeKey = `${type}:${payload.entityId}`;
+  }
+
+  // ¿Ya se otorgó XP para este evento? Si sí, salir (anti-duplicación).
+  if (state.game.ledger.some(e => e.dedupeKey === dedupeKey)) {
+    return { xp: 0, levelUps: [], achievements: [], formUnlock: null, duplicate: true };
+  }
+
+  // --- 2. Calcular XP ---
+  const baseXp = GAME_CONFIG.xp[type] || 0;
+  let totalXp = baseXp;
+
+  // Contexto para evaluar logros
+  const hour = new Date().getHours();
+  const ctx = {
+    state, stats: computeStats({
+      event: { type, hour, prevStreak: payload.prevStreak, hadGap: payload.hadGap }
+    }),
+    habitStreaks: {}, // se rellena abajo
+    event: { type, hour, prevStreak: payload.prevStreak, hadGap: payload.hadGap },
+  };
+  // rellenar habitStreaks en ctx
+  state.habits.forEach(h => { ctx.habitStreaks[h.id] = ctx.stats.habitStreaks[h.id]; });
+
+  // --- 3. Bonus de racha (7/30/100) — solo en HABIT_TARGET_REACHED ---
+  let streakBonus = 0;
+  let streakMilestone = null;
+  if (type === "HABIT_TARGET_REACHED" && payload.habitId) {
+    const st = ctx.habitStreaks[payload.habitId];
+    if (st) {
+      if (st.current === 7)        { streakBonus = GAME_CONFIG.xp.STREAK_7;   streakMilestone = 7; }
+      else if (st.current === 30)  { streakBonus = GAME_CONFIG.xp.STREAK_30;  streakMilestone = 30; }
+      else if (st.current === 100) { streakBonus = GAME_CONFIG.xp.STREAK_100; streakMilestone = 100; }
+    }
+  }
+  totalXp += streakBonus;
+
+  // --- 4. Registrar transacción en ledger (anti-duplicación futura) ---
+  const tx = { id: uid(), dedupeKey, type, xp: totalXp, ts: Date.now() };
+  state.game.ledger.push(tx);
+
+  // --- 5. Actualizar XP y comprobar level-up ---
+  const prevLevel = levelFromXp(state.game.xp);
+  state.game.xp += totalXp;
+  const newLevel = levelFromXp(state.game.xp);
+  const levelUps = [];
+  for (let l = prevLevel + 1; l <= newLevel; l++) levelUps.push(l);
+
+  // --- 6. Actualizar bestStreak ---
+  if (ctx.stats.bestStreak > (state.game.bestStreak || 0)) state.game.bestStreak = ctx.stats.bestStreak;
+
+  // --- 7. Día perfecto: si todos los hábitos de hoy están completos tras este evento ---
+  if (type === "HABIT_TARGET_REACHED") {
+    const today = todayStr();
+    const due = state.habits.filter(h => isHabitDueToday(h, today));
+    if (due.length > 0 && due.every(h => habitValue(h, today) >= h.target)) {
+      // solo contar si no se contó ya hoy
+      const todayKey = `perfect_day:${today}`;
+      if (!state.game.ledger.some(e => e.dedupeKey === todayKey)) {
+        state.game.perfectDays = (state.game.perfectDays || 0) + 1;
+        state.game.ledger.push({ id: uid(), dedupeKey: todayKey, type: "PERFECT_DAY", xp: 0, ts: Date.now() });
+      }
+    }
+  }
+
+  // --- 8. Comprobar logros (re-evaluar con stats actualizados) ---
+  const newStats = computeStats({ event: ctx.event });
+  newStats.level = newLevel;
+  newStats.formsUnlocked = GAME_CONFIG.forms.filter(f => newLevel >= f.level).length;
+  const newCtx = { state, stats: newStats, habitStreaks: ctx.habitStreaks, event: ctx.event };
+  const achievements = [];
+  for (const ach of GAME_CONFIG.achievements) {
+    if (state.game.unlockedAchievements[ach.id]) continue;
+    try {
+      if (ach.cond(newCtx)) {
+        state.game.unlockedAchievements[ach.id] = { ts: Date.now() };
+        // XP de logro (con su propia clave dedupe)
+        if (ach.xp > 0) {
+          const achKey = `ACHIEVEMENT:${ach.id}`;
+          if (!state.game.ledger.some(e => e.dedupeKey === achKey)) {
+            state.game.ledger.push({ id: uid(), dedupeKey: achKey, type: "ACHIEVEMENT_BONUS", xp: ach.xp, ts: Date.now() });
+            state.game.xp += ach.xp;
+            totalXp += ach.xp;
+          }
+        }
+        achievements.push(ach);
+      }
+    } catch (_) {}
+  }
+
+  // --- 9. Comprobar desbloqueo de forma (transformación) ---
+  let formUnlock = null;
+  const newForm = currentForm(newLevel);
+  if (!state.game.seenForms.includes(newForm.id)) {
+    state.game.seenForms.push(newForm.id);
+    formUnlock = newForm;
+  }
+  // Re-comprobar level-ups tras XP de logros
+  const finalLevel = levelFromXp(state.game.xp);
+  if (finalLevel > newLevel) {
+    for (let l = newLevel + 1; l <= finalLevel; l++) levelUps.push(l);
+  }
+
+  saveState();
+  return { xp: totalXp, baseXp, streakBonus, streakMilestone, levelUps, achievements, formUnlock, newLevel: finalLevel };
+}
+
+/* ============================================================
+   SISTEMA DE SONIDO (WebAudio sintetizado, sin archivos)
+   ============================================================ */
+let audioCtx = null;
+function playSound(type) {
+  if (!state.gameSettings.sounds || !state.gameSettings.gameEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const make = (freq, dur, vol = 0.15, wave = "sine", delay = 0) => {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = wave; o.frequency.value = freq;
+      o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0, now + delay);
+      g.gain.linearRampToValueAtTime(vol, now + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      o.start(now + delay); o.stop(now + delay + dur);
+    };
+    if (type === "micro") make(660, 0.12, 0.1);
+    else if (type === "small") { make(523, 0.1, 0.12); make(784, 0.12, 0.1, "sine", 0.08); }
+    else if (type === "medium") { make(523, 0.15, 0.13); make(659, 0.15, 0.13, "sine", 0.1); make(784, 0.2, 0.13, "sine", 0.2); }
+    else if (type === "large") { make(392, 0.2, 0.15); make(523, 0.2, 0.15, "sine", 0.12); make(659, 0.25, 0.15, "sine", 0.24); make(784, 0.3, 0.15, "sine", 0.36); }
+    else if (type === "cinematic") { make(261, 0.4, 0.18, "sawtooth"); make(392, 0.4, 0.15, "sine", 0.15); make(523, 0.5, 0.18, "sine", 0.3); make(784, 0.6, 0.2, "sine", 0.5); }
+  } catch (_) {}
+}
+
+/* ============================================================
+   SISTEMA DE ANIMACIONES (5 intensidades, skippable)
+   ============================================================ */
+function animEnabled() { return state.gameSettings.gameEnabled && state.gameSettings.animations; }
+function reducedMotion() { return state.gameSettings.reducedMotion || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+// Intensidad 1: micro — popup de XP flotante (+10 XP)
+function animMicro(xp, x, y) {
+  if (!animEnabled()) return;
+  const el = document.getElementById("xp-popup");
+  el.textContent = "+" + xp + " XP";
+  el.style.left = (x || window.innerWidth / 2) + "px";
+  el.style.top = (y || window.innerHeight / 2) + "px";
+  el.style.animation = "none"; void el.offsetWidth;
+  el.style.animation = "xpFloat 1.1s ease-out forwards";
+  playSound("micro");
+}
+
+// Intensidad 2: small — popup + destello breve (hábito)
+function animSmall(xp, x, y) {
+  if (!animEnabled()) return;
+  animMicro(xp, x, y);
+  playSound("small");
+}
+
+// Intensidad 3: medium — toast de racha (7/30/100 días)
+function animMedium(title, sub) {
+  if (!animEnabled()) return;
+  const el = document.getElementById("streak-toast");
+  el.innerHTML = `<div class="big">${title}</div><div>${sub || ""}</div>`;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), reducedMotion() ? 1200 : 2200);
+  playSound("medium");
+}
+
+// Intensidad 4: large — overlay de recompensa (level up, logro, objetivo)
+function animLarge(opts) {
+  // opts: { icon, title, subtitle, detail }
+  if (!animEnabled()) { toast(opts.title); return; }
+  return new Promise(resolve => {
+    const el = document.getElementById("reward-overlay");
+    el.innerHTML = `
+      <div class="reward-card">
+        <button class="skip" data-rskip>✕</button>
+        <div class="icon">${opts.icon || "⭐"}</div>
+        <div class="title">${opts.title}</div>
+        <div class="subtitle">${opts.subtitle || ""}</div>
+        ${opts.detail ? `<div class="detail">${opts.detail}</div>` : ""}
+        <button class="btn full" data-rskip>${t("game.continue")}</button>
+      </div>`;
+    el.classList.add("open");
+    playSound("large");
+    const close = () => { el.classList.remove("open"); el.innerHTML = ""; resolve(); };
+    el.querySelectorAll("[data-rskip]").forEach(b => b.onclick = close);
+    // auto-cerrar tras 4s si no hay interacción (no en reduced motion → 2.5s)
+    setTimeout(close, reducedMotion() ? 2500 : 4500);
+  });
+}
+
+// Intensidad 5: cinematic — transformación de forma
+function animCinematic(form) {
+  if (!animEnabled()) { toast(t("game.transformation") + " — " + t(form.key)); return; }
+  return new Promise(resolve => {
+    const el = document.getElementById("transform-overlay");
+    el.innerHTML = `
+      <button class="skip" data-tskip>${t("game.skip")} ✕</button>
+      <div class="stage">
+        <div class="aura" style="background: radial-gradient(circle, ${form.aura} 0%, transparent 70%)"></div>
+        <div class="flash"></div>
+        <div class="char-big" id="tf-char">${renderCharacterSVG(form, 160)}</div>
+      </div>
+      <div class="caption">
+        <div class="label">${t("game.transformation")}</div>
+        <div class="name">${t(form.key)}</div>
+        <div class="sub">${t(form.descKey)}</div>
+      </div>`;
+    el.classList.add("open");
+    playSound("cinematic");
+    // flash a los 1.2s
+    setTimeout(() => el.classList.add("flash"), 1200);
+    const close = () => { el.classList.remove("open", "flash"); el.innerHTML = ""; resolve(); };
+    el.querySelectorAll("[data-tskip]").forEach(b => b.onclick = close);
+    setTimeout(close, reducedMotion() ? 3000 : 5500);
+  });
+}
+
+/**
+ * Procesa las recompensas devueltas por emitGameEvent y lanza animaciones
+ * en orden de intensidad creciente (micro → small → medium → large → cinematic).
+ */
+async function presentRewards(rewards, originEl) {
+  if (!rewards || (!rewards.xp && !rewards.levelUps?.length && !rewards.achievements?.length && !rewards.formUnlock)) return;
+  const rect = originEl ? originEl.getBoundingClientRect() : null;
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const y = rect ? rect.top : window.innerHeight / 2;
+
+  // 1. Micro/Small popup de XP
+  if (rewards.xp > 0) {
+    if (rewards.streakMilestone) animSmall(rewards.xp, x, y);
+    else animMicro(rewards.xp, x, y);
+  }
+
+  // 2. Medium: racha milestone
+  if (rewards.streakMilestone) {
+    animMedium(t("game.streak"), `${rewards.streakMilestone} ${state.profile.locale === "es" ? "días" : "days"} 🔥`);
+  }
+
+  // 3. Large: logros
+  for (const ach of (rewards.achievements || [])) {
+    await animLarge({
+      icon: ach.icon,
+      title: t("game.achievement"),
+      subtitle: ach.key[state.profile.locale],
+      detail: ach.desc[state.profile.locale] + (ach.xp ? ` · +${ach.xp} XP` : ""),
+    });
+  }
+
+  // 4. Large: level ups
+  for (const lvl of (rewards.levelUps || [])) {
+    await animLarge({
+      icon: "⚡",
+      title: t("game.levelUp"),
+      subtitle: `${t("game.level")} ${lvl}`,
+      detail: `${t("ranks." + rankFromLevel(lvl).id)}`,
+    });
+  }
+
+  // 5. Cinematic: transformación de forma (la más importante, va al final)
+  if (rewards.formUnlock) {
+    await animCinematic(rewards.formUnlock);
+  }
+
+  // 6. Tras todas las animaciones, refrescar barras de progreso y página actual
+  renderProgressBars();
+  const cur = document.querySelector(".page:not(.hidden)")?.id.replace("page-", "");
+  if (cur === "progress") renderProgress();
+}
+
+/* ============================================================
+   PERSONAJE ORIGINAL — SVG procedural reemplazable
+   ============================================================
+   Diseño ORIGINAL (no copia ningún anime existente):
+   una figura estilizada de "explorador del espíritu" que evoluciona.
+   El SVG es placeholder; en producción se sustituirá por PNG/WebP/Lottie
+   sin tocar la lógica (basta cambiar renderCharacterSVG).
+*/
+function renderCharacterSVG(form, size) {
+  size = size || 56;
+  const aura = form.aura;
+  const auraRing = aura ? `
+    <circle cx="50" cy="50" r="46" fill="none" stroke="${aura}" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="r" values="44;48;44" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.5;0.2" dur="2s" repeatCount="indefinite"/>
+    </circle>` : "";
+  const auraGlow = aura ? `<circle cx="50" cy="50" r="42" fill="${aura}" opacity="0.15"/>` : "";
+  // intensidad del aura según la forma
+  const auraParticles = aura && form.id >= 3 ? `
+    <g opacity="0.7">
+      <circle cx="30" cy="30" r="1.5" fill="${aura}"><animate attributeName="cy" values="30;20;30" dur="1.5s" repeatCount="indefinite"/></circle>
+      <circle cx="70" cy="35" r="1.5" fill="${aura}"><animate attributeName="cy" values="35;25;35" dur="1.8s" repeatCount="indefinite"/></circle>
+      <circle cx="25" cy="60" r="1.2" fill="${aura}"><animate attributeName="cy" values="60;50;60" dur="1.3s" repeatCount="indefinite"/></circle>
+      <circle cx="75" cy="65" r="1.2" fill="${aura}"><animate attributeName="cy" values="65;55;65" dur="1.7s" repeatCount="indefinite"/></circle>
+    </g>` : "";
+  // color del "traje" evoluciona
+  const bodyColor = form.id >= 4 ? "#1a1f2e" : form.id >= 2 ? "#25304a" : "#3a4264";
+  const accentColor = form.color;
+  const eyeGlow = form.id >= 3 ? `<circle cx="50" cy="44" r="3" fill="${accentColor}" opacity="0.6"><animate attributeName="r" values="2;4;2" dur="2s" repeatCount="indefinite"/></circle>` : "";
+
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    ${auraGlow}
+    ${auraRing}
+    ${auraParticles}
+    <!-- silueta estilizada (placeholder original) -->
+    <ellipse cx="50" cy="92" rx="18" ry="3" fill="#000" opacity="0.2"/>
+    <!-- cuerpo -->
+    <path d="M50 30 C 38 30 33 40 33 52 C 33 64 40 78 50 82 C 60 78 67 64 67 52 C 67 40 62 30 50 30 Z" fill="${bodyColor}" stroke="${accentColor}" stroke-width="1.5"/>
+    <!-- cabeza -->
+    <circle cx="50" cy="36" r="11" fill="${bodyColor}" stroke="${accentColor}" stroke-width="1.5"/>
+    <!-- marca frontal (sello de determinación) -->
+    <path d="M50 28 L 50 38 M 46 33 L 54 33" stroke="${accentColor}" stroke-width="1.2" opacity="0.8"/>
+    ${eyeGlow}
+    <!-- línea de energía central (formas avanzadas) -->
+    ${form.id >= 4 ? `<path d="M50 48 L 50 75" stroke="${accentColor}" stroke-width="1" opacity="0.5"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="1.5s" repeatCount="indefinite"/></path>` : ""}
+  </svg>`;
+}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+function navTo(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+  const pg = document.getElementById("page-" + page);
+  if (!pg) { navTo("today"); return; }
+  pg.classList.remove("hidden");
+  document.querySelectorAll(".nav-item, .sidebar a").forEach(a => {
+    a.classList.toggle("active", a.dataset.nav === page);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderPage(page);
+}
+document.querySelectorAll("[data-nav]").forEach(el => {
+  el.addEventListener("click", () => navTo(el.dataset.nav));
+});
+// topbar XP clickable → progreso
+document.getElementById("topbar-xp").addEventListener("click", () => navTo("progress"));
+
+// Drawer de navegación extra (móvil)
+const DRAWER_ITEMS = [
+  { nav: "tasks", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+  { nav: "habits", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>' },
+  { nav: "learning", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
+  { nav: "journal", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' },
+  { nav: "projects", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' },
+  { nav: "settings", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
+];
+function buildDrawer() {
+  const grid = document.getElementById("drawer-grid");
+  grid.innerHTML = DRAWER_ITEMS.map(it => `
+    <button data-drawer-nav="${it.nav}">${it.icon}<span data-i18n="nav.${it.nav}"></span></button>`).join("");
+  grid.querySelectorAll("[data-drawer-nav]").forEach(b => b.onclick = () => {
+    closeDrawer(); navTo(b.dataset.drawerNav);
+  });
+  applyI18n();
+}
+function openDrawer() { document.getElementById("nav-drawer").classList.add("open"); }
+function closeDrawer() { document.getElementById("nav-drawer").classList.remove("open"); }
+document.getElementById("btn-nav-more").onclick = openDrawer;
+document.querySelectorAll("[data-close-drawer]").forEach(b => b.onclick = closeDrawer);
+document.getElementById("nav-drawer").addEventListener("click", e => {
+  if (e.target.id === "nav-drawer") closeDrawer();
+});
+
+/* ============================================================
+   RENDERIZADO
+   ============================================================ */
+function renderPage(page) {
+  if (page === "today") renderToday();
+  else if (page === "goals") renderGoals();
+  else if (page === "tasks") renderTasks();
+  else if (page === "habits") renderHabits();
+  else if (page === "learning") renderLearning();
+  else if (page === "journal") renderJournal();
+  else if (page === "projects") renderProjects();
+  else if (page === "progress") renderProgress();
+  else if (page === "settings") renderSettings();
+}
+
+/* ---------- Barra de progreso (topbar + hero) ---------- */
+function renderProgressBars() {
+  const lp = levelProgress(state.game.xp);
+  const rank = rankFromLevel(lp.level);
+  const form = currentForm(lp.level);
+  // Topbar
+  document.getElementById("tb-lvl").textContent = "Lv." + lp.level;
+  document.getElementById("tb-bar").style.width = lp.pct + "%";
+  // Hero (Today)
+  const hero = document.getElementById("progress-hero");
+  const gamified = state.gameSettings.gameEnabled && state.gameSettings.showXp;
+  hero.style.display = gamified ? "block" : "none";
+  if (gamified) {
+    document.getElementById("ph-char").innerHTML = renderCharacterSVG(form, 56);
+    document.getElementById("ph-lvl").textContent = (state.profile.locale === "es" ? "NIVEL " : "LEVEL ") + lp.level;
+    document.getElementById("ph-rank").textContent = t("ranks." + rank.id);
+    document.getElementById("ph-cur").textContent = lp.intoLevel.toLocaleString();
+    document.getElementById("ph-need").textContent = "/ " + lp.span.toLocaleString() + " " + t("game.xp");
+    document.getElementById("ph-bar").style.width = lp.pct + "%";
+    // título
+    const titleEl = document.getElementById("ph-title");
+    const selTitle = state.game.selectedTitle;
+    if (selTitle && selTitle !== "none") {
+      titleEl.textContent = "“" + titleLabel(selTitle) + "”";
+      titleEl.style.display = "inline-block";
+    } else { titleEl.style.display = "none"; }
+    // stats
+    const stats = computeStats();
+    document.getElementById("ph-streak").textContent = Math.max(0, ...Object.values(stats.habitStreaks).map(s => s.current));
+    document.getElementById("ph-ach").textContent = Object.keys(state.game.unlockedAchievements).length;
+  }
+}
+
+/* ---------- TODAY ---------- */
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return t("today.goodMorning");
+  if (h < 20) return t("today.goodAfternoon");
+  return t("today.goodEvening");
+}
+function renderToday() {
+  renderProgressBars();
+  const tz = state.profile.timezone;
+  const fmtDate = new Intl.DateTimeFormat(state.profile.locale === "es" ? "es-ES" : "en-GB",
+    { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("today-date").textContent = fmtDate.format(new Date());
+  const name = state.profile.name || "";
+  document.getElementById("today-hello").textContent = greeting() + (name ? ", " + name : "");
+  const today = todayStr();
+  const todays = state.tasks.filter(x => x.date === today);
+  const done = todays.filter(x => x.status === "done").length;
+  const habitsDone = state.habits.filter(h => isHabitDueToday(h, today) && habitValue(h, today) >= h.min).length;
+  const habitsTotal = state.habits.filter(h => isHabitDueToday(h, today)).length;
+  document.getElementById("today-sub").textContent =
+    `${done}/${todays.length} ${t("today.tasksDone")} · ${habitsDone}/${habitsTotal} ${t("today.habitsDone")}`;
+  document.getElementById("setup-banner").style.display = state.profile.supabaseUrl ? "none" : "block";
+
+  // Objetivo en foco
+  const focus = state.goals.filter(g => g.status === "active").sort((a,b) => a.priority - b.priority)[0];
+  const focusCard = document.getElementById("focus-card");
+  if (focus) {
+    focusCard.querySelector(".label").textContent = t("today.focus");
+    document.getElementById("focus-title").textContent = focus.title;
+    const pct = goalProgress(focus);
+    document.getElementById("focus-bar").style.width = pct + "%";
+    document.getElementById("focus-pct").textContent = pct + "%";
+    const nextTask = state.tasks.find(x => x.goalId === focus.id && x.status !== "done");
+    document.getElementById("focus-next").textContent = nextTask ? "→ " + nextTask.title : "—";
+  } else {
+    focusCard.querySelector(".label").textContent = t("today.noFocus");
+    document.getElementById("focus-title").textContent = "—";
+    document.getElementById("focus-bar").style.width = "0%";
+    document.getElementById("focus-pct").textContent = "0%";
+    document.getElementById("focus-next").textContent = "";
+  }
+
+  // Hábitos de hoy
+  const dueHabits = state.habits.filter(h => isHabitDueToday(h, today));
+  const row = document.getElementById("habit-row");
+  row.innerHTML = "";
+  if (dueHabits.length === 0) {
+    row.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="emoji">🌱</div><p>${t("habits.empty")}</p></div>`;
+  } else {
+    dueHabits.forEach(h => {
+      const val = habitValue(h, today);
+      const reachedMin = val >= h.min;
+      const reachedTarget = val >= h.target;
+      const pct = Math.min(100, (val / h.target) * 100);
+      const streak = calcStreak(h).current;
+      const chip = document.createElement("div");
+      chip.className = "habit-chip" + (reachedTarget ? " done" : reachedMin ? " min" : "");
+      chip.innerHTML = `
+        <div class="emoji">${h.emoji || "✅"}</div>
+        <div class="name">${escapeHtml(h.name)}</div>
+        <div class="val">${val}/${h.target}${h.unit ? " " + escapeHtml(h.unit) : ""}</div>
+        <div class="bar"><span style="width:${pct}%;background:${h.color}"></span></div>
+        ${streak > 0 ? `<div class="streak-mini">🔥 ${streak}</div>` : ""}`;
+      chip.onclick = () => incrementHabit(h, today, chip);
+      row.appendChild(chip);
+    });
+  }
+  document.getElementById("habits-count").textContent = `${habitsDone}/${habitsTotal}`;
+
+  // Tareas de hoy
+  const tlist = document.getElementById("task-list");
+  tlist.innerHTML = "";
+  const todayTasks = todays.sort((a,b) => a.priority - b.priority || a.createdAt - b.createdAt);
+  if (todayTasks.length === 0) {
+    tlist.innerHTML = `<div class="empty"><div class="emoji">📋</div><p>${t("tasks.empty")}</p></div>`;
+  } else {
+    todayTasks.forEach(x => tlist.appendChild(taskCard(x)));
+  }
+  document.getElementById("tasks-count").textContent = `${done}/${todays.length}`;
+}
+
+function goalProgress(g) {
+  const linked = state.tasks.filter(x => x.goalId === g.id);
+  if (linked.length === 0) return 0;
+  const done = linked.filter(x => x.status === "done").length;
+  return Math.round((done / linked.length) * 100);
+}
+
+function habitValue(habit, date) {
+  return state.checkins.filter(c => c.habitId === habit.id && c.date === date).reduce((s, c) => s + c.value, 0);
+}
+function isHabitDueToday(habit, date) {
+  if (habit.freq === "daily") return true;
+  if (habit.freq === "weekly") { const dow = new Date(date + "T00:00:00").getDay(); return dow === 1; }
+  const isoDow = ((new Date(date + "T00:00:00").getDay()) + 6) % 7 + 1;
+  return habit.days.includes(isoDow);
+}
+async function incrementHabit(habit, date, originEl) {
+  const cur = habitValue(habit, date);
+  const next = cur >= habit.target ? 0 : cur + 1;
+  const prevStreak = calcStreak(habit).current;
+  // "hadGap" para logro oculto "Nunca te rindas": solo es true si HAY evidencia
+  // de racha previa (checkins hace 3-7 días) pero se rompió (no cumplió ayer/antesdeayer).
+  // Un hábito nuevo sin historial NO cuenta como "volver tras fracasar".
+  const hadGap = (() => {
+    const d3 = new Date(date + "T00:00:00"); d3.setDate(d3.getDate() - 3);
+    const d7 = new Date(date + "T00:00:00"); d7.setDate(d7.getDate() - 7);
+    const hadOldCheckin = state.checkins.some(c =>
+      c.habitId === habit.id && c.date <= d3.toISOString().slice(0,10) && c.date >= d7.toISOString().slice(0,10) && c.value >= habit.min
+    );
+    const yesterday = new Date(date + "T00:00:00"); yesterday.setDate(yesterday.getDate() - 1);
+    const beforeYesterday = new Date(date + "T00:00:00"); beforeYesterday.setDate(beforeYesterday.getDate() - 2);
+    const yStr = yesterday.toISOString().slice(0,10);
+    const byStr = beforeYesterday.toISOString().slice(0,10);
+    const failedRecently = (!isHabitDueToday(habit, yStr) || habitValue(habit, yStr) < habit.min)
+                        && (!isHabitDueToday(habit, byStr) || habitValue(habit, byStr) < habit.min);
+    return hadOldCheckin && failedRecently;
+  })();
+
+  state.checkins = state.checkins.filter(c => !(c.habitId === habit.id && c.date === date));
+  if (next > 0) {
+    state.checkins.push({ id: uid(), habitId: habit.id, date, value: next });
+  }
+  saveState();
+
+  // Solo emitir eventos al AUMENTAR (no al resetear a 0)
+  if (next > 0 && state.gameSettings.gameEnabled) {
+    const events = [];
+    if (next >= habit.min && cur < habit.min) {
+      events.push(emitGameEvent("HABIT_MIN_REACHED", { entityId: habit.id, date, habitId: habit.id, prevStreak, hadGap }));
+    }
+    if (next >= habit.target && cur < habit.target) {
+      const r = emitGameEvent("HABIT_TARGET_REACHED", { entityId: habit.id, date, habitId: habit.id, prevStreak, hadGap });
+      events.push(r);
+    }
+    // presentar recompensas en secuencia
+    for (const r of events) { await presentRewards(r, originEl); }
+    if (next >= habit.min) toast(t("toast.habitDone"));
+  }
+
+  renderToday();
+  if (!document.getElementById("page-habits").classList.contains("hidden")) renderHabits();
+}
+
+function taskCard(task) {
+  const el = document.createElement("div");
+  el.className = "task" + (task.status === "done" ? " done" : "");
+  const goal = state.goals.find(g => g.id === task.goalId);
+  el.innerHTML = `
+    <button class="check" aria-label="done">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+    </button>
+    <div class="body">
+      <div class="title">${escapeHtml(task.title)}</div>
+      <div class="meta">${goal ? "🎯 " + escapeHtml(goal.title) : ""}${task.notes ? " · " + escapeHtml(task.notes) : ""}</div>
+    </div>
+    <span class="prio prio-${task.prio}"></span>`;
+  el.querySelector(".check").onclick = () => toggleTask(task.id, el.querySelector(".check"));
+  return el;
+}
+async function toggleTask(id, originEl) {
+  const task = state.tasks.find(x => x.id === id);
+  if (!task) return;
+  const wasDone = task.status === "done";
+  task.status = wasDone ? "todo" : "done";
+  saveState();
+
+  // Solo emitir XP al PASAR a done (nunca al descompletar → anti-farming)
+  if (!wasDone && state.gameSettings.gameEnabled) {
+    const r = emitGameEvent("TASK_COMPLETED", { entityId: task.id });
+    await presentRewards(r, originEl);
+    toast(t("toast.taskDone"));
+  }
+  const cur = document.querySelector(".page:not(.hidden)")?.id;
+  if (cur === "page-today") renderToday();
+  if (cur === "page-tasks") renderTasks();
+}
+
+/* ---------- GOALS ---------- */
+function renderGoals() {
+  const list = document.getElementById("goal-list");
+  list.innerHTML = "";
+  if (state.goals.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">🎯</div><p>${t("goals.empty")}</p><button class="btn" onclick="openGoalForm()">${t("goals.emptyCta")}</button></div>`;
+    return;
+  }
+  state.goals.forEach(g => {
+    const pct = goalProgress(g);
+    const card = document.createElement("div");
+    card.className = "list-card";
+    const isDone = g.status === "completed";
+    const badge = isDone ? `<span class="badge done">✓</span>` : `<span class="badge active">${g.priority}</span>`;
+    card.innerHTML = `
+      <div class="accent-bar" style="background:${g.priority <= 2 ? "#ef4444" : g.priority <= 3 ? "#f59e0b" : "#6366f1"}"></div>
+      <div class="info">
+        <div class="t">${escapeHtml(g.title)}</div>
+        <div class="s">${escapeHtml(g.desc || "")}</div>
+        <div class="tags">
+          <span class="tag">${g.type}</span>
+          ${g.date ? `<span class="tag">📅 ${g.date}</span>` : ""}
+          <span class="tag">${pct}%</span>
+        </div>
+      </div>
+      <button class="btn ${isDone ? 'ghost' : ''}" style="padding:8px 12px;font-size:.78rem">${isDone ? "↺" : "✓"}</button>
+      ${badge}`;
+    card.querySelector("button").onclick = (e) => { e.stopPropagation(); toggleGoalStatus(g.id, card.querySelector("button")); };
+    list.appendChild(card);
+  });
+}
+async function toggleGoalStatus(id, originEl) {
+  const g = state.goals.find(x => x.id === id);
+  if (!g) return;
+  const wasCompleted = g.status === "completed";
+  g.status = wasCompleted ? "active" : "completed";
+  saveState();
+  if (!wasCompleted && state.gameSettings.gameEnabled) {
+    const r = emitGameEvent("GOAL_COMPLETED", { entityId: g.id });
+    await presentRewards(r, originEl);
+  }
+  renderGoals(); toast(t("toast.saved"));
+}
+
+/* ---------- TASKS ---------- */
+function renderTasks() {
+  const list = document.getElementById("all-task-list");
+  list.innerHTML = "";
+  if (state.tasks.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">📋</div><p>${t("tasks.empty")}</p></div>`;
+    return;
+  }
+  state.tasks.slice().sort((a,b) => {
+    if (a.status !== b.status) return a.status === "done" ? 1 : -1;
+    return a.priority - b.priority || a.createdAt - b.createdAt;
+  }).forEach(x => list.appendChild(taskCard(x)));
+}
+
+/* ---------- HABITS ---------- */
+function renderHabits() {
+  const list = document.getElementById("habit-list");
+  list.innerHTML = "";
+  if (state.habits.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">🌱</div><p>${t("habits.empty")}</p><button class="btn" onclick="openHabitForm()">${t("habits.add")}</button></div>`;
+    return;
+  }
+  const today = todayStr();
+  state.habits.forEach(h => {
+    const val = habitValue(h, today);
+    const st = calcStreak(h);
+    const card = document.createElement("div");
+    card.className = "list-card";
+    const daysLabel = h.freq === "daily" ? t("habitform.daily")
+                    : h.freq === "weekly" ? t("habitform.weekly")
+                    : h.days.map(d => "LMXJVSD"[d-1]).join(" ");
+    card.innerHTML = `
+      <div class="accent-bar" style="background:${h.color}"></div>
+      <div style="font-size:1.8rem">${h.emoji || "✅"}</div>
+      <div class="info">
+        <div class="t">${escapeHtml(h.name)}</div>
+        <div class="s">${daysLabel} · ${t("habitform.target")}: ${h.target} ${escapeHtml(h.unit||"")}</div>
+        <div class="tags">
+          ${st.current > 0 ? `<span class="tag" style="color:#f97316">🔥 ${st.current} ${t("habits.streak")}</span>` : ""}
+          <span class="tag">${t("habits.today")}: ${val}/${h.target}</span>
+        </div>
+      </div>
+      <button class="btn ${val >= h.min ? 'ghost' : ''}" style="padding:8px 12px">${val >= h.target ? "↺" : "+"}</button>
+      <button class="icon-btn" title="${t("habits.detail")}" style="font-size:.9rem">📊</button>`;
+    card.querySelectorAll("button")[0].onclick = (e) => { e.stopPropagation(); incrementHabit(h, today, card.querySelectorAll("button")[0]); };
+    card.querySelectorAll("button")[1].onclick = (e) => { e.stopPropagation(); openHabitDetail(h); };
+    list.appendChild(card);
+  });
+}
+function calcStreak(habit) {
+  // Devuelve {current, best}. Cuenta días consecutivos hacia atrás desde hoy.
+  let current = 0;
+  let best = 0;
+  let countingCurrent = true;
+  let d = new Date(todayStr() + "T00:00:00");
+  for (let i = 0; i < 365; i++) {
+    const ds = d.toISOString().slice(0, 10);
+    if (!isHabitDueToday(habit, ds)) { d.setDate(d.getDate() - 1); continue; }
+    if (habitValue(habit, ds) >= habit.min) {
+      if (countingCurrent) current++;
+      best = Math.max(best, current);
+    } else {
+      countingCurrent = false;
+      // seguir mirando hacia atrás para best (hasta 365 días)
+    }
+    d.setDate(d.getDate() - 1);
+  }
+  // Recalcular best en una segunda pasada si current no es el mejor
+  if (best < current) best = current;
+  return { current, best };
+}
+function openHabitDetail(habit) {
+  document.getElementById("hd-title").textContent = (habit.emoji || "✅") + " " + habit.name;
+  const st = calcStreak(habit);
+  document.getElementById("hd-streak").textContent = st.current;
+  document.getElementById("hd-best").textContent = Math.max(st.best, st.current);
+  // total days con checkin
+  const total = new Set(state.checkins.filter(c => c.habitId === habit.id && c.value >= habit.min).map(c => c.date)).size;
+  document.getElementById("hd-total").textContent = total;
+  // calendario 28 días
+  const cal = document.getElementById("hd-calendar");
+  cal.innerHTML = "";
+  const today = todayStr();
+  const start = new Date(today + "T00:00:00"); start.setDate(start.getDate() - 27);
+  for (let i = 0; i < 28; i++) {
+    const ds = start.toISOString().slice(0, 10);
+    const cell = document.createElement("div");
+    cell.className = "streak-cal-day";
+    if (ds === today) cell.classList.add("today");
+    if (isHabitDueToday(habit, ds)) {
+      const v = habitValue(habit, ds);
+      if (v >= habit.target) cell.classList.add("full");
+      else if (v >= habit.min) cell.classList.add("min");
+    }
+    cal.appendChild(cell);
+    start.setDate(start.getDate() + 1);
+  }
+  openOverlay("overlay-habit-detail");
+}
+
+/* ---------- LEARNING ---------- */
+function renderLearning() {
+  const stats = computeStats();
+  document.getElementById("learn-total").textContent = stats.learnSessions;
+  document.getElementById("learn-min").textContent = stats.learnMinutesTotal;
+  // racha de días con al menos 1 sesión
+  const days = new Set(state.learnings.map(l => l.date));
+  let lstreak = 0; let d = new Date(todayStr() + "T00:00:00");
+  for (let i = 0; i < 365; i++) {
+    const ds = d.toISOString().slice(0, 10);
+    if (days.has(ds)) { lstreak++; } else { if (i > 0) break; }
+    d.setDate(d.getDate() - 1);
+  }
+  document.getElementById("learn-streak").textContent = lstreak;
+  const list = document.getElementById("learning-list");
+  list.innerHTML = "";
+  if (state.learnings.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">📚</div><p>${t("learning.empty")}</p></div>`;
+    return;
+  }
+  state.learnings.slice().reverse().slice(0, 30).forEach(l => {
+    const card = document.createElement("div");
+    card.className = "list-card";
+    card.innerHTML = `
+      <div class="accent-bar" style="background:var(--accent)"></div>
+      <div class="info">
+        <div class="t">${escapeHtml(l.subject)}</div>
+        <div class="s">${l.date} · ${l.minutes} ${t("learning.min")}</div>
+        ${l.notes ? `<div class="tags"><span class="tag">${escapeHtml(l.notes)}</span></div>` : ""}
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+/* ---------- JOURNAL ---------- */
+function renderJournal() {
+  const list = document.getElementById("journal-list");
+  list.innerHTML = "";
+  if (state.journal.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">📝</div><p>${t("journal.empty")}</p></div>`;
+    return;
+  }
+  state.journal.slice().reverse().slice(0, 50).forEach(j => {
+    const card = document.createElement("div");
+    card.className = "list-card";
+    card.innerHTML = `
+      <div style="font-size:1.8rem">${j.mood}</div>
+      <div class="info">
+        <div class="t">${j.date}</div>
+        <div class="s" style="white-space:pre-wrap">${escapeHtml(j.text)}</div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+/* ---------- PROJECTS ---------- */
+function renderProjects() {
+  const list = document.getElementById("project-list");
+  list.innerHTML = "";
+  if (state.projects.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="emoji">🚀</div><p>${t("projects.empty")}</p></div>`;
+    return;
+  }
+  state.projects.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "list-card";
+    const isDone = p.status === "done";
+    card.innerHTML = `
+      <div class="accent-bar" style="background:${isDone ? 'var(--success)' : 'var(--accent)'}"></div>
+      <div class="info">
+        <div class="t">${escapeHtml(p.name)}</div>
+        <div class="s">${escapeHtml(p.desc || "")}</div>
+        <div class="tags">
+          ${p.date ? `<span class="tag">📅 ${p.date}</span>` : ""}
+          <span class="tag">${isDone ? t("projects.done") : t("projects.active")}</span>
+        </div>
+      </div>
+      <button class="btn ${isDone ? 'ghost' : ''}" style="padding:8px 12px;font-size:.78rem">${isDone ? "↺" : "✓"}</button>`;
+    card.querySelector("button").onclick = (e) => { e.stopPropagation(); toggleProjectStatus(p.id, card.querySelector("button")); };
+    list.appendChild(card);
+  });
+}
+async function toggleProjectStatus(id, originEl) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  const wasDone = p.status === "done";
+  p.status = wasDone ? "active" : "done";
+  saveState();
+  if (!wasDone && state.gameSettings.gameEnabled) {
+    const r = emitGameEvent("PROJECT_COMPLETED", { entityId: p.id });
+    await presentRewards(r, originEl);
+  }
+  renderProjects(); toast(t("toast.saved"));
+}
+
+/* ---------- PROGRESS (gamificación) ---------- */
+function renderProgress() {
+  const lp = levelProgress(state.game.xp);
+  const rank = rankFromLevel(lp.level);
+  const form = currentForm(lp.level);
+  const stats = computeStats();
+
+  // Character display
+  document.getElementById("char-big").innerHTML = renderCharacterSVG(form, 140);
+  document.getElementById("char-form-name").textContent = t(form.key);
+  document.getElementById("char-form-desc").textContent = t(form.descKey);
+  const dots = document.getElementById("char-forms-dots");
+  dots.innerHTML = "";
+  GAME_CONFIG.forms.forEach(f => {
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    if (lp.level >= f.level) dot.classList.add("unlocked");
+    if (f.id === form.id) dot.classList.add("current");
+    dot.title = t(f.key) + " (Lv." + f.level + ")";
+    dots.appendChild(dot);
+  });
+
+  // Stats grid
+  document.getElementById("st-lvl").textContent = lp.level;
+  document.getElementById("st-xp").textContent = state.game.xp.toLocaleString();
+  document.getElementById("st-rank").textContent = t("ranks." + rank.id);
+  document.getElementById("st-goals").textContent = stats.goalsDone;
+  document.getElementById("st-tasks").textContent = stats.tasksDone;
+  document.getElementById("st-streak").textContent = stats.bestStreak;
+  document.getElementById("st-learn").textContent = stats.learnMinutesTotal;
+  document.getElementById("st-projects").textContent = stats.projectsDone;
+  document.getElementById("st-ach").textContent = Object.keys(state.game.unlockedAchievements).length;
+
+  // Títulos
+  const ts = document.getElementById("title-selector");
+  ts.innerHTML = "";
+  unlockedTitles(lp.level).forEach(tt => {
+    const btn = document.createElement("button");
+    btn.textContent = tt.id === "none" ? t("game.titleNone") : (tt.label ? tt.label[state.profile.locale] : t(tt.key));
+    if (state.game.selectedTitle === tt.id) btn.classList.add("active");
+    btn.onclick = () => { state.game.selectedTitle = tt.id; saveState(); renderProgress(); renderProgressBars(); };
+    ts.appendChild(btn);
+  });
+
+  // Logros
+  const grid = document.getElementById("achievement-grid");
+  grid.innerHTML = "";
+  let unlockedCount = 0;
+  GAME_CONFIG.achievements.forEach(ach => {
+    const unlocked = !!state.game.unlockedAchievements[ach.id];
+    if (unlocked) unlockedCount++;
+    const card = document.createElement("div");
+    card.className = "ach-card " + (unlocked ? "unlocked" : "locked") + (ach.secret ? " secret" : "");
+    const name = unlocked || !ach.secret ? ach.key[state.profile.locale] : "???";
+    const desc = unlocked || !ach.secret ? ach.desc[state.profile.locale] : (state.profile.locale === "es" ? "Logro oculto" : "Hidden achievement");
+    const icon = unlocked ? ach.icon : (ach.secret ? "🔒" : ach.icon);
+    const dateStr = unlocked ? new Date(state.game.unlockedAchievements[ach.id].ts).toLocaleDateString(state.profile.locale) : "";
+    card.innerHTML = `
+      <div class="ach-icon">${icon}</div>
+      <div class="ach-name">${escapeHtml(name)}</div>
+      <div class="ach-desc">${escapeHtml(desc)}</div>
+      ${ach.xp > 0 ? `<div class="ach-xp">+${ach.xp} XP</div>` : ""}
+      ${unlocked ? `<div class="ach-date">${dateStr}</div>` : ""}
+    `;
+    grid.appendChild(card);
+  });
+  document.getElementById("ach-count").textContent = `${unlockedCount}/${GAME_CONFIG.achievements.length}`;
+}
+
+/* ---------- SETTINGS ---------- */
+function renderSettings() {
+  document.getElementById("set-name").value = state.profile.name;
+  document.getElementById("set-tz").value = state.profile.timezone;
+  document.getElementById("set-sb-url").value = state.profile.supabaseUrl;
+  document.getElementById("set-sb-key").value = state.profile.supabaseKey;
+  document.querySelectorAll("#set-locale button").forEach(b =>
+    b.classList.toggle("active", b.dataset.v === state.profile.locale));
+  document.querySelectorAll("#set-theme button").forEach(b =>
+    b.classList.toggle("active", b.dataset.v === state.profile.theme));
+  // toggles de gamificación
+  document.getElementById("set-game-enabled").checked = state.gameSettings.gameEnabled;
+  document.getElementById("set-anim-enabled").checked = state.gameSettings.animations;
+  document.getElementById("set-reduced-motion").checked = state.gameSettings.reducedMotion;
+  document.getElementById("set-sound-enabled").checked = state.gameSettings.sounds;
+  document.getElementById("set-show-xp").checked = state.gameSettings.showXp;
+  document.getElementById("set-show-stats").checked = state.gameSettings.showStats;
+  // mostrar/ocultar secciones gamificadas según gameEnabled
+  document.querySelectorAll("[data-gamified]").forEach(el => {
+    el.style.display = state.gameSettings.gameEnabled ? "" : "none";
+  });
+}
+
+/* ============================================================
+   FORMULARIOS (modales)
+   ============================================================ */
+function openOverlay(id) { document.getElementById(id).classList.add("open"); }
+function closeOverlay(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".overlay").classList.remove("open"));
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => {
+  if (e.target === o) o.classList.remove("open");
+}));
+
+/* Quick Add */
+let qaType = "task", qaPrio = 3;
+document.querySelectorAll("#qa-type button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#qa-type button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); qaType = b.dataset.v;
+  document.getElementById("qa-today-wrap").style.display = qaType === "task" ? "block" : "none";
+  document.getElementById("qa-prio-wrap").style.display = qaType !== "goal" ? "block" : "none";
+});
+document.querySelectorAll("#qa-prio button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#qa-prio button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); qaPrio = parseInt(b.dataset.v);
+});
+document.getElementById("btn-quick-add").onclick = () => {
+  document.getElementById("qa-input").value = "";
+  openOverlay("overlay-quickadd");
+  setTimeout(() => document.getElementById("qa-input").focus(), 100);
+};
+document.getElementById("qa-save").onclick = () => {
+  const v = document.getElementById("qa-input").value.trim();
+  if (!v) { toast(t("toast.fillTitle")); return; }
+  if (qaType === "task") {
+    const today = document.getElementById("qa-today").checked ? todayStr() : null;
+    state.tasks.push({ id: uid(), title: v, notes: "", prio: qaPrio, date: today, goalId: null, status: "todo", createdAt: Date.now() });
+  } else if (qaType === "habit") {
+    state.habits.push({ id: uid(), name: v, emoji: "✅", freq: "daily", days: [], target: 1, min: 1, unit: "veces", color: "#6366f1" });
+  } else {
+    state.goals.push({ id: uid(), title: v, desc: "", type: "outcome", status: "active", priority: qaPrio, date: null, createdAt: Date.now() });
+  }
+  saveState();
+  closeOverlay("overlay-quickadd");
+  toast(t("toast.added"));
+  renderPage("today");
+};
+
+/* Goal form */
+let gPrio = 3, gType = "outcome";
+window.openGoalForm = function() {
+  document.getElementById("g-title").value = "";
+  document.getElementById("g-desc").value = "";
+  document.getElementById("g-date").value = "";
+  gPrio = 3; gType = "outcome";
+  document.querySelectorAll("#g-prio button").forEach(b => b.classList.toggle("active", parseInt(b.dataset.v) === 3));
+  document.querySelectorAll("#g-type button").forEach(b => b.classList.toggle("active", b.dataset.v === "outcome"));
+  openOverlay("overlay-goal");
+  setTimeout(() => document.getElementById("g-title").focus(), 100);
+};
+document.getElementById("btn-add-goal").onclick = window.openGoalForm;
+document.querySelectorAll("#g-prio button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#g-prio button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); gPrio = parseInt(b.dataset.v);
+});
+document.querySelectorAll("#g-type button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#g-type button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); gType = b.dataset.v;
+});
+document.getElementById("g-save").onclick = () => {
+  const title = document.getElementById("g-title").value.trim();
+  if (!title) { toast(t("toast.fillTitle")); return; }
+  state.goals.push({ id: uid(), title, desc: document.getElementById("g-desc").value.trim(),
+    type: gType, status: "active", priority: gPrio, date: document.getElementById("g-date").value || null,
+    createdAt: Date.now() });
+  saveState(); closeOverlay("overlay-goal"); toast(t("toast.added")); renderGoals();
+};
+
+/* Habit form */
+let hFreq = "daily", hDays = [], hColor = "#6366f1";
+window.openHabitForm = function() {
+  document.getElementById("h-name").value = "";
+  document.getElementById("h-emoji").value = "✅";
+  document.getElementById("h-target").value = 1;
+  document.getElementById("h-min").value = 1;
+  document.getElementById("h-unit").value = "";
+  hFreq = "daily"; hDays = []; hColor = "#6366f1";
+  document.querySelectorAll("#h-freq button").forEach(b => b.classList.toggle("active", b.dataset.v === "daily"));
+  document.querySelectorAll("#h-days button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll("#h-color button").forEach(b => b.classList.toggle("active", b.dataset.v === "#6366f1"));
+  document.getElementById("h-days-wrap").style.display = "none";
+  openOverlay("overlay-habit");
+  setTimeout(() => document.getElementById("h-name").focus(), 100);
+};
+document.getElementById("btn-add-habit").onclick = window.openHabitForm;
+document.querySelectorAll("#h-freq button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#h-freq button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); hFreq = b.dataset.v;
+  document.getElementById("h-days-wrap").style.display = hFreq === "custom" ? "block" : "none";
+  if (hFreq !== "custom") hDays = [];
+});
+document.querySelectorAll("#h-days button").forEach(b => b.onclick = () => {
+  const v = parseInt(b.dataset.v);
+  b.classList.toggle("active");
+  if (b.classList.contains("active")) hDays.push(v); else hDays = hDays.filter(d => d !== v);
+});
+document.querySelectorAll("#h-color button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#h-color button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); hColor = b.dataset.v;
+});
+document.getElementById("h-save").onclick = () => {
+  const name = document.getElementById("h-name").value.trim();
+  if (!name) { toast(t("toast.nameRequired")); return; }
+  if (hFreq === "custom" && hDays.length === 0) { toast(t("habitform.days")); return; }
+  state.habits.push({
+    id: uid(), name, emoji: document.getElementById("h-emoji").value || "✅",
+    freq: hFreq, days: hDays, target: parseInt(document.getElementById("h-target").value) || 1,
+    min: parseInt(document.getElementById("h-min").value) || 1,
+    unit: document.getElementById("h-unit").value.trim(), color: hColor
+  });
+  saveState(); closeOverlay("overlay-habit"); toast(t("toast.added")); renderHabits();
+};
+
+/* Task form */
+let tPrio = 3;
+window.openTaskForm = function() {
+  document.getElementById("t-title").value = "";
+  document.getElementById("t-notes").value = "";
+  document.getElementById("t-date").value = todayStr();
+  tPrio = 3;
+  document.querySelectorAll("#t-prio button").forEach(b => b.classList.toggle("active", parseInt(b.dataset.v) === 3));
+  const sel = document.getElementById("t-goal");
+  sel.innerHTML = `<option value="">${t("common.none")}</option>` +
+    state.goals.map(g => `<option value="${g.id}">${escapeHtml(g.title)}</option>`).join("");
+  openOverlay("overlay-task");
+  setTimeout(() => document.getElementById("t-title").focus(), 100);
+};
+document.getElementById("btn-add-task").onclick = window.openTaskForm;
+document.querySelectorAll("#t-prio button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#t-prio button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); tPrio = parseInt(b.dataset.v);
+});
+document.getElementById("t-save").onclick = () => {
+  const title = document.getElementById("t-title").value.trim();
+  if (!title) { toast(t("toast.fillTitle")); return; }
+  state.tasks.push({
+    id: uid(), title, notes: document.getElementById("t-notes").value.trim(),
+    prio: tPrio, date: document.getElementById("t-date").value || null,
+    goalId: document.getElementById("t-goal").value || null, status: "todo", createdAt: Date.now()
+  });
+  saveState(); closeOverlay("overlay-task"); toast(t("toast.added")); renderTasks();
+};
+
+/* Learning form */
+document.getElementById("btn-add-learning").onclick = () => {
+  document.getElementById("l-subject").value = "";
+  document.getElementById("l-minutes").value = 30;
+  document.getElementById("l-notes").value = "";
+  openOverlay("overlay-learning");
+  setTimeout(() => document.getElementById("l-subject").focus(), 100);
+};
+document.getElementById("l-save").onclick = async () => {
+  const subject = document.getElementById("l-subject").value.trim();
+  if (!subject) { toast(t("toast.fillSubject")); return; }
+  const minutes = parseInt(document.getElementById("l-minutes").value) || 1;
+  const session = { id: uid(), subject, minutes, notes: document.getElementById("l-notes").value.trim(), date: todayStr(), ts: Date.now() };
+  state.learnings.push(session);
+  saveState();
+  closeOverlay("overlay-learning");
+  if (state.gameSettings.gameEnabled) {
+    const r = emitGameEvent("LEARNING_COMPLETED", { entityId: session.id });
+    await presentRewards(r);
+  }
+  toast(t("toast.added"));
+  renderLearning();
+};
+
+/* Journal form */
+let jMood = "🙂";
+document.getElementById("btn-add-journal").onclick = () => {
+  document.getElementById("j-text").value = "";
+  jMood = "🙂";
+  document.querySelectorAll("#j-mood button").forEach(b => b.classList.toggle("active", b.dataset.v === "🙂"));
+  openOverlay("overlay-journal");
+  setTimeout(() => document.getElementById("j-text").focus(), 100);
+};
+document.querySelectorAll("#j-mood button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#j-mood button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); jMood = b.dataset.v;
+});
+document.getElementById("j-save").onclick = () => {
+  const text = document.getElementById("j-text").value.trim();
+  if (!text) { toast(t("toast.fillJournal")); return; }
+  state.journal.push({ id: uid(), mood: jMood, text, date: todayStr(), ts: Date.now() });
+  saveState(); closeOverlay("overlay-journal"); toast(t("toast.added")); renderJournal();
+};
+
+/* Project form */
+document.getElementById("btn-add-project").onclick = () => {
+  document.getElementById("p-name").value = "";
+  document.getElementById("p-desc").value = "";
+  document.getElementById("p-date").value = "";
+  openOverlay("overlay-project");
+  setTimeout(() => document.getElementById("p-name").focus(), 100);
+};
+document.getElementById("p-save").onclick = () => {
+  const name = document.getElementById("p-name").value.trim();
+  if (!name) { toast(t("toast.fillProject")); return; }
+  state.projects.push({ id: uid(), name, desc: document.getElementById("p-desc").value.trim(),
+    date: document.getElementById("p-date").value || null, status: "active", createdAt: Date.now() });
+  saveState(); closeOverlay("overlay-project"); toast(t("toast.added")); renderProjects();
+};
+
+/* ============================================================
+   HEADER actions
+   ============================================================ */
+document.getElementById("btn-lang").onclick = () => {
+  state.profile.locale = state.profile.locale === "es" ? "en" : "es";
+  saveState(); applyI18n(); buildDrawer();
+  renderPage(document.querySelector(".page:not(.hidden)").id.replace("page-",""));
+};
+document.getElementById("btn-theme").onclick = () => {
+  const cur = state.profile.theme;
+  state.profile.theme = cur === "dark" ? "light" : "dark";
+  saveState(); applyTheme();
+  document.querySelectorAll("#set-theme button").forEach(b =>
+    b.classList.toggle("active", b.dataset.v === state.profile.theme));
+};
+
+/* Settings save */
+document.querySelectorAll("#set-locale button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#set-locale button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  state.profile.locale = b.dataset.v;
+  // Aplicar el cambio de idioma inmediatamente (igual que el botón del topbar)
+  saveState(); applyI18n(); buildDrawer();
+  const cur = document.querySelector(".page:not(.hidden)")?.id.replace("page-", "");
+  if (cur) renderPage(cur);
+  document.getElementById("btn-lang").textContent = state.profile.locale.toUpperCase();
+});
+document.querySelectorAll("#set-theme button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#set-theme button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); state.profile.theme = b.dataset.v; applyTheme();
+});
+// Toggles de gamificación
+function bindToggle(id, key, onChange) {
+  document.getElementById(id).onchange = (e) => {
+    state.gameSettings[key] = e.target.checked;
+    saveState();
+    if (onChange) onChange();
+  };
+}
+bindToggle("set-game-enabled", "gameEnabled", () => { renderSettings(); renderProgressBars(); });
+bindToggle("set-anim-enabled", "animations");
+bindToggle("set-reduced-motion", "reducedMotion");
+bindToggle("set-sound-enabled", "sounds");
+bindToggle("set-show-xp", "showXp", () => renderProgressBars());
+bindToggle("set-show-stats", "showStats");
+
+document.getElementById("btn-save-settings").onclick = () => {
+  state.profile.name = document.getElementById("set-name").value.trim();
+  state.profile.timezone = document.getElementById("set-tz").value.trim() || "Europe/Madrid";
+  state.profile.supabaseUrl = document.getElementById("set-sb-url").value.trim();
+  state.profile.supabaseKey = document.getElementById("set-sb-key").value.trim();
+  saveState(); applyI18n(); toast(t("toast.settingsSaved"));
+  renderPage("today");
+};
+document.getElementById("btn-reset").onclick = () => {
+  if (!confirm(state.profile.locale === "es" ? "¿Borrar todos los datos demo (incluido el progreso de gamificación)?" : "Clear all demo data (including game progress)?")) return;
+  localStorage.removeItem(STORE_KEY);
+  state = seedDemo(structuredClone(defaultState));
+  state.game = structuredClone(defaultGame);
+  state.gameSettings = structuredClone(defaultGameSettings);
+  saveState(); toast(t("toast.reset")); navTo("today");
+};
+
+document.getElementById("setup-link").onclick = (e) => { e.preventDefault(); navTo("settings"); };
+
+/* ---------- HTML escape ---------- */
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+applyI18n();
+applyTheme();
+buildDrawer();
+navTo("today");
+
+</script>
+
+</body>
+</html>
